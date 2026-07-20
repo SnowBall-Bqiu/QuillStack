@@ -51,7 +51,7 @@ export async function getArticles(): Promise<Article[]> {
       }
     }
     const readingTime = calculateReadingTime(content || article.excerpt || '');
-    articlesWithReadingTime.push({ ...article, readingTime });
+    articlesWithReadingTime.push({ ...article, content, readingTime });
   }
 
   return articlesWithReadingTime.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());

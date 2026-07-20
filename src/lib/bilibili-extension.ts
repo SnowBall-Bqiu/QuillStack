@@ -56,8 +56,16 @@ const bilibiliRenderer: RendererExtension = {
     if (token.type === 'bilibili') {
       const bilibiliToken = token as BilibiliToken;
       const { bvid, width, height } = bilibiliToken;
-      const playerUrl = `https://player.bilibili.com/player.html?bvid=${bvid}&page=1&high_quality=1`;
-      return `<div class="bilibili-video"><iframe src="${playerUrl}" width="${width}" height="${height}" scrolling="no" border="0" frameborder="no" framespacing="0" allowfullscreen="true"></iframe></div>`;
+      const playerParams = new URLSearchParams({
+        bvid,
+        page: '1',
+        high_quality: '1',
+        autoplay: '0',
+        muted: '1',
+      });
+      const playerUrl = `https://player.bilibili.com/player.html?${playerParams.toString()}`;
+
+      return `<div class="bilibili-video"><iframe src="${playerUrl}" title="Bilibili 视频播放器" width="${width}" height="${height}" scrolling="no" border="0" frameborder="no" framespacing="0" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen="true"></iframe></div>`;
     }
     return false;
   },

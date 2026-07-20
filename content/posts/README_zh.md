@@ -1,4 +1,4 @@
-<img src="https://socialify.git.ci/QuillStack-Blog/QuillStack/image?custom_language=Next.js&description=1&font=Source+Code+Pro&forks=1&issues=1&language=1&logo=https%3A%2F%2Frepository-images.githubusercontent.com%2F1170537249%2Fef56bd08-6f8f-4112-a075-ebb06c73566b&name=1&owner=1&pattern=Floating+Cogs&pulls=1&stargazers=1&theme=Auto" alt="QuillStack" width="2740" height="420" />
+<img src="https://socialify.git.ci/SnowBall-Bqiu/QuillStack/image?custom_language=Next.js&description=1&font=Source+Code+Pro&forks=1&issues=1&language=1&logo=https%3A%2F%2Frepository-images.githubusercontent.com%2F1170537249%2Fef56bd08-6f8f-4112-a075-ebb06c73566b&name=1&owner=1&pattern=Floating+Cogs&pulls=1&stargazers=1&theme=Auto" alt="QuillStack" width="2740" height="420" />
 
 👋👋🏻👋🏼👋🏽👋🏾👋🏿
 
@@ -6,17 +6,17 @@
 
 你好，欢迎来到 QuillStack！这是一个由 SnowBall (@SnowBall-Bqiu) 发起的 NextJS 项目。
 
-[仓库地址](https://github.com/QuillStack-Blog/QuillStack)
+[仓库地址](https://github.com/SnowBall-Bqiu/QuillStack)
 
-[提交历史](https://github.com/QuillStack-Blog/QuillStack/commits/main)
+[提交历史](https://github.com/SnowBall-Bqiu/QuillStack/commits/main)
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=QuillStack-Blog/QuillStack&type=Date)](https://star-history.com/#QuillStack-Blog/QuillStack&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=SnowBall-Bqiu/QuillStack&type=Date)](https://star-history.com/#QuillStack-Blog/QuillStack&Date)
 
 ## 贡献者
 
-[![Contributors](https://contrib.rocks/image?repo=QuillStack-Blog/QuillStack)](https://github.com/QuillStack-Blog/QuillStack/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=SnowBall-Bqiu/QuillStack)](https://github.com/SnowBall-Bqiu/QuillStack/graphs/contributors)
 
 
 > 特别说明：编译之后（out目录下）以及您编写的博文（content目录下）的所有文件的所有权归您所有，您可以将其代码可见性随意设置为私有。使用此项目请务必保留页脚的项目地址以及名称。

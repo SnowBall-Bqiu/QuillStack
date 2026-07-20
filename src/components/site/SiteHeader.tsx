@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { ChevronDown, Menu, Search, X } from 'lucide-react';
 
@@ -33,8 +33,10 @@ export default function SiteHeader({ settings }: SiteHeaderProps) {
   const [openMobileMenus, setOpenMobileMenus] = useState<string[]>([]);
   const [openDesktopMenuId, setOpenDesktopMenuId] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const { resolvedTheme } = useTheme();
   const pathname = usePathname();
+  const router = useRouter();
 
   const hasHero =
     pathname === '/' ||
@@ -309,11 +311,19 @@ export default function SiteHeader({ settings }: SiteHeaderProps) {
                 />
                 <Input
                   placeholder="搜索..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && searchQuery.trim()) {
+                      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+                      setSearchQuery('');
+                    }
+                  }}
                   className={cn(
                     'h-9 w-32 rounded-full border-0 pl-9 transition-all focus:w-48',
                     isTransparent
                       ? 'bg-white/20 text-white placeholder:text-gray-300'
-                      : 'bg-background focus:bg-white'
+                      : 'bg-background text-foreground placeholder:text-muted-foreground focus:bg-background'
                   )}
                 />
               </div>

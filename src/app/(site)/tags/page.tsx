@@ -57,6 +57,7 @@ export default async function TagsPage() {
         items={[createHomeBreadcrumb(settings), { name: '标签', path: '/tags' }]}
       />
       <SiteHero
+        settings={settings}
         title="标签云"
         description={`共 ${sortedTags.length} 个标签，${articles.length} 篇文章`}
         size="medium"

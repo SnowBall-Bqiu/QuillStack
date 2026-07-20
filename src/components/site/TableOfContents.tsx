@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TOCItem } from '@/lib/toc';
@@ -87,6 +87,7 @@ function TOCBranch({
         return (
           <li key={item.id}>
             <button
+              data-toc-id={item.id}
               onClick={() => onNavigate(item.id)}
               className={cn(
                 'flex w-full items-start gap-2 rounded-md px-3 py-1.5 text-left text-sm transition-all duration-200 hover:text-foreground',
@@ -139,6 +140,7 @@ function TOCBranch({
 }
 
 export function TableOfContents({ items, className }: TableOfContentsProps) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [activeId, setActiveId] = useState<string>('');
 
   const tocTree = useMemo(() => buildTOCTree(items), [items]);
@@ -190,6 +192,55 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
     return () => observer.disconnect();
   }, [items]);
 
+  useEffect(() => {
+    if (!activeId) {
+      return;
+    }
+
+    const scrollContainer = scrollContainerRef.current;
+
+    if (!scrollContainer) {
+      return;
+    }
+
+    const keepActiveItemVisible = () => {
+      const activeItem = Array.from(
+        scrollContainer.querySelectorAll<HTMLButtonElement>('[data-toc-id]')
+      ).find((item) => item.dataset.tocId === activeId);
+
+      if (!activeItem) {
+        return;
+      }
+
+      const containerRect = scrollContainer.getBoundingClientRect();
+      const itemRect = activeItem.getBoundingClientRect();
+      const edgePadding = 12;
+      let nextScrollTop = scrollContainer.scrollTop;
+
+      if (itemRect.top < containerRect.top + edgePadding) {
+        nextScrollTop += itemRect.top - containerRect.top - edgePadding;
+      } else if (itemRect.bottom > containerRect.bottom - edgePadding) {
+        nextScrollTop += itemRect.bottom - containerRect.bottom + edgePadding;
+      } else {
+        return;
+      }
+
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      scrollContainer.scrollTo({
+        top: Math.max(0, nextScrollTop),
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
+    };
+
+    const animationFrame = window.requestAnimationFrame(keepActiveItemVisible);
+    const expansionTimer = window.setTimeout(keepActiveItemVisible, 320);
+
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+      window.clearTimeout(expansionTimer);
+    };
+  }, [activeId]);
+
   if (items.length === 0) {
     return null;
   }
@@ -197,14 +248,24 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
   const scrollToHeading = (id: string) => {
     const element = document.getElementById(id);
     if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const headerOffset = 96;
+      const top = element.getBoundingClientRect().top + window.scrollY - headerOffset;
+
+      window.scrollTo({
+        top: Math.max(0, top),
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
     }
   };
 
   return (
     <nav className={cn('toc flex flex-col', className)}>
       <h2 className="mb-3 text-sm font-semibold text-foreground flex-shrink-0">目录</h2>
-      <div className="border-l border-border pl-1 overflow-y-auto max-h-[calc(100vh-20rem)] scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+      <div
+        ref={scrollContainerRef}
+        className="border-l border-border pl-1 overflow-y-auto max-h-[calc(100vh-20rem)] scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent"
+      >
         <TOCBranch
           items={tocTree}
           activeId={activeId}

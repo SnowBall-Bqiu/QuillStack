@@ -10,10 +10,48 @@ import PostCardStats from './PostCardStats';
 type PostCardProps = {
   article: Article;
   author: AuthorSettings | null;
+  excerpt?: string;
+  highlightQuery?: string;
+  showAuthorAvatar?: boolean;
 };
 
-export default function PostCard({ article, author }: PostCardProps) {
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function HighlightedText({ text, query }: { text: string; query?: string }) {
+  const trimmedQuery = query?.trim();
+
+  if (!trimmedQuery) {
+    return <>{text}</>;
+  }
+
+  const parts = text.split(new RegExp(`(${escapeRegExp(trimmedQuery)})`, 'gi'));
+
+  return (
+    <>
+      {parts.map((part, index) =>
+        part.toLowerCase() === trimmedQuery.toLowerCase() ? (
+          <mark key={`${part}-${index}`} className="rounded bg-yellow-200 px-0.5 text-foreground dark:bg-yellow-500/40">
+            {part}
+          </mark>
+        ) : (
+          <span key={`${part}-${index}`}>{part}</span>
+        )
+      )}
+    </>
+  );
+}
+
+export default function PostCard({
+  article,
+  author,
+  excerpt,
+  highlightQuery,
+  showAuthorAvatar = true,
+}: PostCardProps) {
   const categoryColor = article.category?.color || 'gray';
+  const displayExcerpt = excerpt ?? article.excerpt;
 
   return (
     <Card className="group hover:shadow-lg transition-all duration-300 overflow-hidden hover:scale-[1.02] active:scale-[1.01] active:shadow-md">
@@ -53,9 +91,13 @@ export default function PostCard({ article, author }: PostCardProps) {
                 )}
                 
                 <h2 className="text-2xl font-bold font-headline mb-2">
-                  <Link href={`/posts/${article.slug}`} className="hover:text-primary transition-colors">{article.title}</Link>
+                  <Link href={`/posts/${article.slug}`} className="hover:text-primary transition-colors">
+                    <HighlightedText text={article.title} query={highlightQuery} />
+                  </Link>
                 </h2>
-                <p className="text-muted-foreground text-base flex-grow mb-4">{article.excerpt}</p>
+                <p className="text-muted-foreground text-base flex-grow mb-4">
+                  <HighlightedText text={displayExcerpt} query={highlightQuery} />
+                </p>
 
                 {/* 标签展示 */}
                 {article.tags && article.tags.length > 0 && (
@@ -67,7 +109,7 @@ export default function PostCard({ article, author }: PostCardProps) {
                           className="text-xs hover:bg-secondary/50 transition-colors"
                         >
                           <Tag className="h-3 w-3 mr-1" />
-                          {tag}
+                          <HighlightedText text={tag} query={highlightQuery} />
                         </Badge>
                       </Link>
                     ))}
@@ -80,7 +122,7 @@ export default function PostCard({ article, author }: PostCardProps) {
                 )}
 
                 <div className="flex items-center gap-4 text-sm text-muted-foreground mt-auto">
-                    {author && (
+                    {author && showAuthorAvatar && (
                         <Image src={author.avatarUrl} alt={author.avatarHint} width={24} height={24} className="rounded-full" />
                     )}
                     <span className="font-medium">{author?.name}</span>

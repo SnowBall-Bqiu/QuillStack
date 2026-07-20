@@ -12,6 +12,7 @@ import { ArticleSchema, BreadcrumbSchema, createHomeBreadcrumb, createCategoryBr
 import { getSiteUrl, buildUrl, truncateDescription, getArticleOgImage } from '@/lib/seo';
 import { TableOfContents } from '@/components/site/TableOfContents';
 import { extractHeadings } from '@/lib/toc';
+import ArticleImageLightbox from '@/components/site/ArticleImageLightbox';
 
 export async function generateStaticParams() {
   const articles = await getArticles();
@@ -167,7 +168,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                 </div>
 
                 <article className="prose dark:prose-invert max-w-none">
-                  <MarkdownRenderer content={article.content || ''} />
+                  <ArticleImageLightbox>
+                    <MarkdownRenderer content={article.content || ''} />
+                  </ArticleImageLightbox>
                 </article>
               </div>
             </div>

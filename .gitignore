@@ -53,6 +53,7 @@ storybook-static/
 # IDE
 .vscode/
 .codebuddy/
+.kilo/
 
 # files
 CODE_ISSUE_SUMMARY.md
