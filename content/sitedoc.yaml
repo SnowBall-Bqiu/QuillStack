@@ -1,0 +1,50 @@
+# 已发布文章的元数据列表；多篇文章使用相同字段结构，后续条目不重复注释
+articles:
+  # 文章唯一编号，开启对应别名后可通过 /posts/{id} 或 /post/{id} 访问；以字母或数字开头，仅使用字母、数字、点、短横线、下划线或波浪线，并与所有文章的 ID/slug 保持不区分大小写的唯一性
+  - id: "1"
+    # 文章链接标识，字符和唯一性规则同 id 且不能以点结尾；规范地址为 /posts/{slug}，开启配置后可使用 /post/{slug} 别名
+    slug: "quillstack-blog-info"
+    # 文章标题，显示在文章页、列表页和搜索结果中
+    title: "INFO的使用"
+    # 正文 Markdown 文件路径，相对于 content/posts/ 目录
+    contentPath: "getting-started.md"
+    # 文章发布时间，使用 ISO 8601 日期时间格式
+    publishedAt: "2024-08-02T12:00:00.000Z"
+    # 文章摘要，显示在文章列表和 SEO 描述中
+    excerpt: "这是一篇关于如何使用 QuillStack 创建博客的入门指南，以及Markdown渲染测试。"
+    # 文章封面图片地址
+    imageUrl: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxjb2RlfGVufDB8fHx8MTc2MjE0NTkwN3ww&ixlib=rb-4.1.0&q=80&w=1080"
+    # 封面图片内容描述，用于无障碍替代文本
+    imageHint: "code laptop"
+    # 所属分类编号，对应 settings.yaml 中分类的 id
+    categoryId: "tutorial"
+    # 文章标签列表；有多个标签时在此列表中逐项填写
+    tags:
+      - "Next.js"
+      - "教程"
+      - "部署"
+  - id: "2"
+    slug: "admonitions-demo"
+    title: "Admonitions 提示框功能演示"
+    contentPath: "admonitions-demo.md"
+    publishedAt: "2024-08-03T12:00:00.000Z"
+    excerpt: "演示 QuillStack 的 Admonitions 提示框功能，支持 INFO、WARNING、TIP、DANGER、NOTE 五种类型。"
+    imageUrl: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxjb2RlfGVufDB8fHx8MTc2MjE0NTkwN3ww&ixlib=rb-4.1.0&q=80&w=1080"
+    imageHint: "code screen"
+    categoryId: "tutorial"
+    tags:
+      - "Markdown"
+      - "功能演示"
+  - id: "3"
+    slug: "quillstack-blog-getting-started"
+    title: "QuillStack Blog 入门指南"
+    contentPath: "README_zh.md"
+    publishedAt: "2024-08-02T12:00:00.000Z"
+    excerpt: "这是一篇关于如何使用 QuillStack 创建博客的入门指南，以及Markdown渲染测试。"
+    imageUrl: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxjb2RlfGVufDB8fHx8MTc2MjE0NTkwN3ww&ixlib=rb-4.1.0&q=80&w=1080"
+    imageHint: "code laptop"
+    categoryId: "tutorial"
+    tags:
+      - "Next.js"
+      - "教程"
+      - "部署"

@@ -1,21 +1,15 @@
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import { loadSiteSettingsSync } from './content-config';
+import type { SiteSettings } from './types';
 
 // 同步读取配置（用于构建时的静态元数据）
-function loadSettingsSync() {
-  try {
-    const content = readFileSync(join(process.cwd(), 'content/settings.json'), 'utf-8');
-    return JSON.parse(content);
-  } catch (error) {
-    console.warn('⚠️ 无法加载 settings.json，使用默认配置');
-    return null;
-  }
+function loadSettingsSync(): SiteSettings {
+  return loadSiteSettingsSync();
 }
 
 // 缓存配置
-let cachedSettings: ReturnType<typeof loadSettingsSync> = null;
+let cachedSettings: SiteSettings | null = null;
 
-export function getSettingsSync() {
+export function getSettingsSync(): SiteSettings {
   if (!cachedSettings) {
     cachedSettings = loadSettingsSync();
   }

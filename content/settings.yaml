@@ -1,0 +1,233 @@
+# 站点标题：显示在浏览器标题、页面元数据和站点品牌位置
+siteTitle: "QuillStack - 静态博客开发示例"
+# 站点描述：用于首页简介、搜索引擎摘要和默认分享描述
+siteDescription: "这是一个基于 Next.js + Tailwind CSS 构建的静态博客示例站点，展示了现代前端技术栈的最佳实践。包含文章展示、分类管理、响应式设计、SEO 优化等功能模块，适合作为个人博客或技术文档站点的 starter 模板。"
+
+# 首页头部配置：控制首页标题、简介、头像和头图
+header:
+  # 头部标题：显示在首页个人信息区域
+  title: "QuillStack"
+  # 头部简介：用于介绍站点或作者
+  bio: "🚀 一个轻量级、高性能的静态博客系统示例。采用 Next.js App Router、Tailwind CSS、TypeScript 构建，支持 Markdown 写作、自动生成 OG 图片、暗色模式等现代特性。适合开发者快速搭建个人博客或文档站点。"
+  # 头像地址：支持完整的 HTTP(S) 地址或站内绝对路径
+  avatarUrl: "https://api.dicebear.com/7.x/shapes/svg?seed=developer&backgroundColor=b6e3f4"
+  # 头像提示词：用于图片语义描述或生成提示
+  avatarHint: "Developer"
+  # 首页头图地址：支持完整的 HTTP(S) 地址或站内绝对路径
+  heroImageUrl: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=1200&auto=format&fit=crop"
+  # 首页头图提示词：用于图片语义描述或生成提示
+  heroImageHint: "Coding workspace"
+
+# 默认作者配置：文章未单独指定作者时使用
+author:
+  # 作者名称：显示在文章署名和结构化数据中
+  name: "Demo Developer"
+  # 作者头像地址：支持完整的 HTTP(S) 地址或站内绝对路径
+  avatarUrl: "https://api.dicebear.com/7.x/shapes/svg?seed=developer&backgroundColor=b6e3f4"
+  # 作者头像提示词：用于图片语义描述或生成提示
+  avatarHint: "Developer"
+
+# 分页配置：控制文章列表每页显示数量
+pagination:
+  # 每页文章数：必须填写正整数
+  postsPerPage: 10
+
+# 文章访问路由配置：规范地址 /posts/{slug} 始终开启，以下三个别名可独立控制
+articleRoutes:
+  # 是否启用 /posts/{id}：设为 true 后可通过文章 ID 访问复数路径
+  postsId: false
+  # 是否启用 /post/{slug}：设为 true 后可通过文章 slug 访问单数路径
+  postSlug: false
+  # 是否启用 /post/{id}：设为 true 后可通过文章 ID 访问单数路径
+  postId: false
+
+# 返回顶部配置：控制按钮出现的滚动位置
+backToTop:
+  # 显示阈值：页面向下滚动达到该像素数后显示按钮
+  showAfter: 400
+
+# 顶部导航列表：按照数组顺序从左到右显示
+navigation:
+  # 导航项唯一标识：同一列表中不可重复
+  - id: "1"
+    # 导航项名称：显示在顶部导航栏中
+    label: "首页"
+    # 导航链接：可填写站内路径或完整的外部地址
+    href: "/"
+  - id: "2"
+    label: "教程"
+    href: "/posts/quillstack-blog-getting-started"
+  - id: "3"
+    label: "资源"
+    # 下拉导航列表：配置后该导航项将显示子菜单
+    items:
+      # 子导航项唯一标识：同一下拉列表中不可重复
+      - id: "3-1"
+        # 子导航项名称：显示在下拉菜单中
+        label: "全部分类"
+        # 子导航链接：可填写站内路径或完整的外部地址
+        href: "/category"
+      - id: "3-2"
+        label: "教程分类"
+        href: "/category/tutorial"
+      - id: "3-3"
+        label: "友链"
+        href: "/friends"
+      - id: "3-4"
+        label: "仓库地址"
+        href: "https://github.com/QuillStack-Blog/QuillStack"
+
+# 文章分类列表：按照数组顺序展示分类
+categories:
+  # 分类唯一标识：供文章配置中的 categoryId 引用
+  - id: "tutorial"
+    # 分类名称：显示在分类页面和文章标签中
+    name: "教程"
+    # 分类颜色：填写六位十六进制颜色值
+    color: "#3b82f6"
+  - id: "demo"
+    name: "示例"
+    color: "#10b981"
+  - id: "component"
+    name: "组件"
+    color: "#8b5cf6"
+  - id: "guide"
+    name: "指南"
+    color: "#f97316"
+  - id: "docs"
+    name: "文档"
+    color: "#06b6d4"
+
+# 页脚配置：控制站点底部的品牌、链接和版权信息
+footer:
+  # 页脚版权文本：显示在页脚底部
+  text: "© 2025 QuillStack. AGPL-3.0 license."
+  # 页脚品牌名称：显示在页脚品牌区域
+  brandName: "QuillStack"
+  # 页脚品牌描述：用于简要介绍站点
+  brandDescription: "基于 Next.js 的静态博客系统示例。快速、轻量、易扩展。"
+  # 页脚品牌图标：支持完整的 HTTP(S) 地址或站内绝对路径
+  logoIcon: "https://api.dicebear.com/7.x/shapes/svg?seed=logo&backgroundColor=transparent"
+  # 制作来源：显示站点的来源、团队或开源属性
+  madeIn: "Open Source"
+  # 社交链接列表：用于展示代码仓库、社交主页等入口
+  socialLinks:
+    # 社交链接唯一标识：同一列表中不可重复
+    - id: "social-1"
+      # 社交链接名称：显示在页脚中
+      label: "Git"
+      # 社交链接地址：通常填写完整的外部地址
+      href: "https://github.com/QuillStack-Blog/QuillStack"
+  # 页脚链接分组列表：每组包含标题和若干链接
+  linkSections:
+    # 链接分组唯一标识：同一列表中不可重复
+    - id: "section-1"
+      # 链接分组标题：显示在该组链接上方
+      title: "分类"
+      # 分组链接列表：按照数组顺序从上到下显示
+      links:
+        # 分组链接唯一标识：同一分组中不可重复
+        - id: "link-1-1"
+          # 分组链接名称：显示在页脚链接列表中
+          label: "教程"
+          # 分组链接地址：可填写站内路径或完整的外部地址
+          href: "/category/tutorial"
+        - id: "link-1-2"
+          label: "示例"
+          href: "/category/demo"
+        - id: "link-1-3"
+          label: "组件"
+          href: "/category/component"
+        - id: "link-1-4"
+          label: "文档"
+          href: "/category/docs"
+    - id: "section-2"
+      title: "资源"
+      links:
+        - id: "link-2-1"
+          label: "RSS 订阅"
+          href: "/rss.xml"
+        - id: "link-2-2"
+          label: "Next.js 文档"
+          href: "https://nextjs.org/docs"
+        - id: "link-2-3"
+          label: "Tailwind CSS"
+          href: "https://tailwindcss.com"
+        - id: "link-2-4"
+          label: "React 文档"
+          href: "https://react.dev"
+        - id: "link-2-5"
+          label: "TypeScript"
+          href: "https://www.typescriptlang.org"
+  # 法律与许可链接列表：用于展示许可证、隐私政策等入口
+  legalLinks:
+    # 法律链接唯一标识：同一列表中不可重复
+    - id: "legal-1"
+      # 法律链接名称：显示在页脚底部
+      label: "AGPL-3.0"
+      # 法律链接地址：可填写站内路径或完整的外部地址
+      href: "https://www.gnu.org/licenses/agpl-3.0.html"
+    - id: "legal-2"
+      label: "自豪的使用QuillStack"
+      href: "https://github.com/QuillStack-Blog/QuillStack"
+
+# 主题配置：控制正文与标题使用的字体
+theme:
+  # 正文字体：用于文章正文和常规界面文本
+  bodyFont: "PT Sans"
+  # 标题字体：用于页面标题和强调性标题
+  headlineFont: "Space Grotesk"
+
+# SEO 配置：控制站点地址、分享图片、关键词和 RSS 输出
+seo:
+  # 站点正式地址：必须包含协议且末尾不要添加斜杠
+  siteUrl: "https://demo.qs.js.cn"
+  # OG 图片生成上限：限制构建时自动生成的分享图片数量
+  ogImageGenerationLimit: 10
+  # 默认 OG 图片：文章未生成专属图片时使用
+  fallbackOgImage: "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&auto=format&fit=crop"
+  # Twitter/X 用户名：用于分享卡片的站点账号标记
+  twitterHandle: "@demo"
+  # SEO 关键词列表：用于描述站点主题，重复关键词无需添加
+  keywords:
+    - "静态博客"
+    - "Next.js"
+    - "React"
+    - "Tailwind CSS"
+    - "TypeScript"
+    - "博客模板"
+    - "前端开发"
+  # RSS 配置：控制订阅源是否生成及其展示信息
+  rss:
+    # 是否启用 RSS：设为 false 时不生成订阅源
+    enabled: true
+    # RSS 标题：显示在订阅阅读器中
+    title: "QuillStack RSS 订阅"
+    # RSS 描述：用于概括订阅源内容
+    description: "订阅 QuillStack 的最新文章更新"
+
+# OG 图片配置：控制自动生成分享图片的文案与配色
+ogImage:
+  # 分享图片标语：显示在 OG 图片的主要文案区域
+  slogan: "现代 · 轻量 · 可扩展"
+  # 主色：用于分享图片中的主要强调元素
+  primaryColor: "#3b82f6"
+  # 背景色：用于分享图片的起始或基础背景
+  backgroundColor: "#0f172a"
+  # 渐变结束色：与背景色共同组成渐变背景
+  gradientEndColor: "#1e293b"
+  # 主文字颜色：用于标题等高强调文本
+  textColor: "#f8fafc"
+  # 次要文字颜色：用于副标题等辅助文本
+  secondaryTextColor: "#94a3b8"
+  # 三级文字颜色：用于弱化说明文本
+  tertiaryTextColor: "#64748b"
+
+# Sitemap 配置：控制站点地图的生成和默认抓取参数
+sitemap:
+  # 是否启用 Sitemap：设为 false 时不生成站点地图
+  enabled: true
+  # 默认更新频率：提示搜索引擎页面通常多久发生变化
+  changefreq: "weekly"
+  # 默认页面优先级：填写 0 到 1 之间的数值
+  priority: 0.7

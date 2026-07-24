@@ -1,0 +1,74 @@
+# 友链页面顶部显示的介绍文字
+description: "这里汇聚了一些优秀的开发者和技术站点，欢迎互相交流学习"
+
+# 友链申请区域的完整信息
+applyInfo:
+  # 友链申请区域的标题
+  title: "申请友链"
+  # 友链申请所需资料及联系方法的说明
+  description: "如果您想交换友链，请通过邮件联系，需提供：站点名称、简介、头像链接和站点地址。"
+  # 接收友链申请的联系邮箱
+  email: "demo@example.com"
+  # 友链交换协议；使用 |- 保留换行，同时移除文本末尾的额外换行
+  agreement: |-
+    ★ 君子协议：
+    - 换行测试
+    - 换行测试
+    - 换行测试
+
+# 已发布的友链列表；多条友链使用相同字段结构
+links:
+  # 友链的唯一标识，同一列表中不可重复
+  - id: "Bqius blog"
+    # 友链在页面上显示的站点名称
+    name: "雪球Bqiu的小破站"
+    # 友链站点的简短介绍
+    description: "今天吃啥，明天干点啥 q(≧▽≦q)"
+    # 友链头像地址，支持 HTTP(S) 地址或以 / 开头的站内路径
+    avatar: "https://qq-avatar.bqiu.ru/avatar/640"
+    # 点击友链后跳转的站点地址
+    url: "https://static-blog.bqiu.top"
+    # 友链的分类标签；有多个标签时逐条列出即可
+    tags:
+      - "个人博客"
+      - "QuillStack作者"
+  - id: "nextjs"
+    name: "Next.js"
+    description: "React 应用框架，支持服务端渲染、静态生成等功能"
+    avatar: "https://assets.vercel.com/image/upload/v1662130559/nextjs/Icon_light_background.png"
+    url: "https://nextjs.org"
+    tags:
+      - "React"
+      - "框架"
+  - id: "react"
+    name: "React"
+    description: "用于构建用户界面的 JavaScript 库"
+    avatar: "https://react.dev/favicon-32x32.png"
+    url: "https://react.dev"
+    tags:
+      - "JavaScript"
+      - "库"
+  - id: "typescript"
+    name: "TypeScript"
+    description: "JavaScript 的超集，添加了类型系统"
+    avatar: "https://www.typescriptlang.org/favicon-32x32.png"
+    url: "https://www.typescriptlang.org"
+    tags:
+      - "类型系统"
+      - "语言"
+  - id: "shadcn"
+    name: "shadcn/ui"
+    description: "设计精美的组件库，基于 Radix UI 和 Tailwind CSS"
+    avatar: "https://ui.shadcn.com/favicon.ico"
+    url: "https://ui.shadcn.com"
+    tags:
+      - "组件"
+      - "UI"
+  - id: "vercel"
+    name: "Vercel"
+    description: "前端开发者的部署平台，支持 Next.js 等框架"
+    avatar: "https://assets.vercel.com/image/upload/v1588805858/repositories/vercel/logo.png"
+    url: "https://vercel.com"
+    tags:
+      - "部署"
+      - "平台"

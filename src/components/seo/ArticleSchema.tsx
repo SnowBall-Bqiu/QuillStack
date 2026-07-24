@@ -1,6 +1,7 @@
 import React from 'react';
 import { JsonLd } from './JsonLd';
 import type { Article, SiteSettings } from '@/lib/types';
+import { buildCanonicalArticlePath } from '@/lib/article-paths';
 import { getSiteUrl, buildUrl } from '@/lib/seo';
 
 interface ArticleSchemaProps {
@@ -14,7 +15,7 @@ interface ArticleSchemaProps {
  */
 export function ArticleSchema({ article, settings }: ArticleSchemaProps) {
   const siteUrl = getSiteUrl(settings);
-  const articleUrl = buildUrl(siteUrl, `/posts/${article.slug}`);
+  const articleUrl = buildUrl(siteUrl, buildCanonicalArticlePath(article.slug));
   const imageUrl = article.imageUrl || settings.seo?.fallbackOgImage || `${siteUrl}/og/default.jpg`;
 
   const schema = {

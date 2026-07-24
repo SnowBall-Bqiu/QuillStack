@@ -4,14 +4,19 @@
   "private": true,
   "license": "AGPL-3.0",
   "scripts": {
-    "predev": "npm run build:sitemap && npm run build:rss",
+    "predev": "npm run validate:config && npm run build:sitemap && npm run build:rss",
     "dev": "next dev --turbopack -p 9002",
     "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
     "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
     "build:og": "tsx scripts/generate-og.tsx",
     "build:sitemap": "tsx scripts/generate-sitemap.ts",
     "build:rss": "tsx scripts/generate-rss.ts",
-    "build": "npm run build:sitemap && npm run build:rss && npm run build:og && next build",
+    "validate:config": "tsx scripts/validate-content-config.ts",
+    "test:config": "tsx --test src/lib/content-config.test.ts",
+    "test:routes": "tsx --test src/lib/article-routes.test.ts",
+    "cleanup:routes": "tsx scripts/cleanup-article-route-sentinels.ts",
+    "verify:routes": "tsx scripts/verify-article-routes.ts",
+    "build": "npm run validate:config && npm run build:sitemap && npm run build:rss && npm run build:og && next build && npm run cleanup:routes && npm run verify:routes",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit"
@@ -59,6 +64,7 @@
     "recharts": "^2.15.1",
     "tailwind-merge": "^3.0.1",
     "tailwindcss-animate": "^1.0.7",
+    "yaml": "^2.8.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {

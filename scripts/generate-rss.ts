@@ -1,50 +1,13 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { readFileSync } from 'fs';
+import {
+  loadSiteDocumentSync,
+  loadSiteSettingsSync,
+} from '../src/lib/content-config';
+import type { ArticleMetadata, SiteSettings } from '../src/lib/types';
+import { buildCanonicalArticlePath } from '../src/lib/article-paths';
 
-interface SiteSettings {
-  siteTitle: string;
-  siteDescription: string;
-  author?: {
-    name?: string;
-  };
-  seo?: {
-    siteUrl?: string;
-    rss?: {
-      enabled?: boolean;
-      title?: string;
-      description?: string;
-    };
-  };
-}
-
-interface Article {
-  id: string;
-  slug: string;
-  title: string;
-  excerpt: string;
-  contentPath?: string;
-  publishedAt: string;
-  updatedAt?: string;
-}
-
-interface SiteDoc {
-  articles: Article[];
-}
-
-function loadSettings(): SiteSettings {
-  const content = readFileSync(path.join(process.cwd(), 'content/settings.json'), 'utf-8');
-  return JSON.parse(content);
-}
-
-function loadArticles(): Article[] {
-  const content = readFileSync(path.join(process.cwd(), 'content/sitedoc.json'), 'utf-8');
-  const data: SiteDoc = JSON.parse(content);
-
-  return data.articles.sort(
-    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-  );
-}
+type Article = ArticleMetadata;
 
 function escapeXml(value: string): string {
   return value
@@ -60,7 +23,7 @@ function toRfc822Date(dateString: string): string {
 }
 
 function buildPostUrl(siteUrl: string, slug: string): string {
-  return `${siteUrl.replace(/\/$/, '')}/posts/${slug}`;
+  return `${siteUrl.replace(/\/$/, '')}${buildCanonicalArticlePath(slug)}`;
 }
 
 function generateRssXml(siteUrl: string, settings: SiteSettings, articles: Article[]): string {
@@ -108,10 +71,16 @@ async function writeRssFile(filePath: string, content: string) {
 async function main() {
   console.log('🚀 开始生成 RSS...\n');
 
-  const settings = loadSettings();
+  const settings = loadSiteSettingsSync();
   const rssConfig = settings.seo?.rss;
+  const publicOutputPath = path.join(process.cwd(), 'public', 'rss.xml');
+  const outOutputPath = path.join(process.cwd(), 'out', 'rss.xml');
 
   if (rssConfig?.enabled === false) {
+    await Promise.all([
+      fs.rm(publicOutputPath, { force: true }),
+      fs.rm(outOutputPath, { force: true }),
+    ]);
     console.log('⏭️  RSS 功能已禁用，跳过生成');
     return;
   }
@@ -119,15 +88,14 @@ async function main() {
   const siteUrl = settings.seo?.siteUrl;
   if (!siteUrl) {
     console.error('❌ 错误: 未配置站点 URL');
-    console.error('   请在 settings.json 中设置 seo.siteUrl，例如: "https://example.com"');
+    console.error('   请在 content/settings.yaml 中设置 seo.siteUrl，例如: https://example.com');
     process.exit(1);
   }
 
-  const articles = loadArticles();
+  const articles = [...loadSiteDocumentSync().articles].sort(
+    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+  );
   const rssXml = generateRssXml(siteUrl, settings, articles);
-
-  const publicOutputPath = path.join(process.cwd(), 'public', 'rss.xml');
-  const outOutputPath = path.join(process.cwd(), 'out', 'rss.xml');
 
   await Promise.all([
     writeRssFile(publicOutputPath, rssXml),

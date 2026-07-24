@@ -1,55 +1,13 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { readFileSync } from 'fs';
+import {
+  loadSiteDocumentSync,
+  loadSiteSettingsSync,
+} from '../src/lib/content-config';
+import type { ArticleMetadata, SiteSettings } from '../src/lib/types';
+import { buildCanonicalArticlePath } from '../src/lib/article-paths';
 
-// 站点配置类型
-interface SiteSettings {
-  seo?: {
-    siteUrl: string;
-  };
-  sitemap?: {
-    enabled?: boolean;
-    changefreq?: string;
-    priority?: number;
-  };
-  categories: Array<{
-    id: string;
-    name: string;
-    color: string;
-  }>;
-}
-
-// 文章类型
-interface Article {
-  id: string;
-  slug: string;
-  title: string;
-  excerpt: string;
-  imageUrl?: string;
-  categoryId?: string;
-  publishedAt: string;
-  updatedAt?: string;
-}
-
-// SiteDoc 类型
-interface SiteDoc {
-  articles: Article[];
-}
-
-// 读取配置文件
-function loadSettings(): SiteSettings {
-  const content = readFileSync(path.join(process.cwd(), 'content/settings.json'), 'utf-8');
-  return JSON.parse(content);
-}
-
-// 读取文章数据
-function loadArticles(): Article[] {
-  const content = readFileSync(path.join(process.cwd(), 'content/sitedoc.json'), 'utf-8');
-  const data: SiteDoc = JSON.parse(content);
-  return data.articles.sort(
-    (a: Article, b: Article) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-  );
-}
+type Article = ArticleMetadata;
 
 // 格式化日期为 ISO 8601 格式
 function formatDate(dateString: string): string {
@@ -64,9 +22,9 @@ function generateSitemap(
   categories: SiteSettings['categories'],
   settings: SiteSettings
 ): string {
-  const sitemapConfig = settings.sitemap || {};
-  const changefreq = sitemapConfig.changefreq || 'weekly';
-  const priority = sitemapConfig.priority ?? 0.7;
+  const sitemapConfig = settings.sitemap;
+  const changefreq = sitemapConfig?.changefreq || 'weekly';
+  const priority = sitemapConfig?.priority ?? 0.7;
 
   const urls: string[] = [];
 
@@ -109,7 +67,7 @@ function generateSitemap(
     const lastmod = article.updatedAt || article.publishedAt;
     urls.push(`
   <url>
-    <loc>${siteUrl}/posts/${article.slug}</loc>
+    <loc>${siteUrl}${buildCanonicalArticlePath(article.slug)}</loc>
     <lastmod>${formatDate(lastmod)}</lastmod>
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
@@ -126,13 +84,19 @@ async function main() {
   console.log('🚀 开始生成 sitemap...\n');
 
   // 读取配置
-  const settings = loadSettings();
+  const settings = loadSiteSettingsSync();
+  const outputPath = path.join(process.cwd(), 'out', 'sitemap.xml');
+  const publicOutputPath = path.join(process.cwd(), 'public', 'sitemap.xml');
 
   // 检查是否启用 sitemap
-  const sitemapConfig = settings.sitemap || {};
-  if (!sitemapConfig.enabled) {
+  const sitemapConfig = settings.sitemap;
+  if (!sitemapConfig?.enabled) {
+    await Promise.all([
+      fs.rm(outputPath, { force: true }),
+      fs.rm(publicOutputPath, { force: true }),
+    ]);
     console.log('⏭️  sitemap 功能已禁用，跳过生成');
-    console.log('   提示: 在 settings.json 中设置 sitemap.enabled 为 true 以启用');
+    console.log('   提示: 在 content/settings.yaml 中设置 sitemap.enabled 为 true 以启用');
     return;
   }
 
@@ -140,12 +104,14 @@ async function main() {
   const siteUrl = settings.seo?.siteUrl;
   if (!siteUrl) {
     console.error('❌ 错误: 未配置站点 URL');
-    console.error('   请在 settings.json 中设置 seo.siteUrl，例如: "https://example.com"');
+    console.error('   请在 content/settings.yaml 中设置 seo.siteUrl，例如: https://example.com');
     process.exit(1);
   }
 
   // 读取文章数据
-  const articles = loadArticles();
+  const articles = [...loadSiteDocumentSync().articles].sort(
+    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+  );
 
   console.log(`📊 找到 ${articles.length} 篇文章`);
   console.log(`🌐 站点 URL: ${siteUrl}`);
@@ -161,13 +127,12 @@ async function main() {
   await fs.mkdir(outputDir, { recursive: true });
 
   // 写入文件
-  const outputPath = path.join(outputDir, 'sitemap.xml');
   await fs.writeFile(outputPath, sitemapXml, 'utf-8');
 
   // 同时写入 public 目录（开发环境使用）
   const publicDir = path.join(process.cwd(), 'public');
   await fs.mkdir(publicDir, { recursive: true });
-  await fs.writeFile(path.join(publicDir, 'sitemap.xml'), sitemapXml, 'utf-8');
+  await fs.writeFile(publicOutputPath, sitemapXml, 'utf-8');
 
   // 统计 URL 数量
   const urlCount = (sitemapXml.match(/<url>/g) || []).length;

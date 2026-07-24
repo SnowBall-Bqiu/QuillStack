@@ -61,6 +61,9 @@
 # 安装依赖
 npm install
 
+# 校验 YAML 内容配置
+npm run validate:config
+
 # 开发模式
 npm run dev
 
@@ -75,7 +78,11 @@ npm run start
 
 ## 配置指南
 
-### 站点配置 (`content/settings.json`)
+### 站点配置 (`content/settings.yaml`)
+
+> **仅支持 YAML 配置：**站点配置现位于 `content/settings.yaml`，文章元数据位于 `content/sitedoc.yaml`，友链配置位于 `content/friends.yaml`。项目不再读取 JSON 配置文件；构建前请先完成迁移或重命名。下方示例均使用 YAML 语法。
+
+运行 `npm run validate:config` 可校验全部三份配置。已知字段不合法时，开发与生产构建会指出配置文件和字段路径并终止；未知的自定义字段会原样保留。
 
 站点的主配置文件，包含以下部分：
 
@@ -119,18 +126,20 @@ npm run start
 
 #### 导航菜单 (`navigation`)
 
-```json
-"navigation": [
-  { "id": "1", "label": "首页", "href": "/" },
-  {
-    "id": "2",
-    "label": "资源",
-    "items": [
-      { "id": "2-1", "label": "全部分类", "href": "/category" },
-      { "id": "2-2", "label": "友链", "href": "/friends" }
-    ]
-  }
-]
+```yaml
+navigation:
+  - id: "1"
+    label: "首页"
+    href: "/"
+  - id: "2"
+    label: "资源"
+    items:
+      - id: "2-1"
+        label: "全部分类"
+        href: "/category"
+      - id: "2-2"
+        label: "友链"
+        href: "/friends"
 ```
 
 | 字段 | 描述 |
@@ -144,12 +153,17 @@ npm run start
 
 #### 分类配置 (`categories`)
 
-```json
-"categories": [
-  { "id": "tech", "name": "技术", "color": "#3b82f6" },
-  { "id": "server", "name": "服务器", "color": "#8b5cf6" },
-  { "id": "thoughts", "name": "随笔", "color": "#f97316" }
-]
+```yaml
+categories:
+  - id: "tech"
+    name: "技术"
+    color: "#3b82f6"
+  - id: "server"
+    name: "服务器"
+    color: "#8b5cf6"
+  - id: "thoughts"
+    name: "随笔"
+    color: "#f97316"
 ```
 
 | 字段 | 描述 |
@@ -160,29 +174,28 @@ npm run start
 
 #### 底部配置 (`footer`)
 
-```json
-"footer": {
-  "text": "© 2025 我的博客。保留所有权利。",
-  "brandName": "我的博客",
-  "brandDescription": "一个基于 Next.js 的轻量博客。",
-  "logoIcon": "https://example.com/logo.svg",
-  "madeIn": "Open Source",
-  "socialLinks": [
-    { "id": "social-1", "label": "GitHub", "href": "https://github.com/example" }
-  ],
-  "linkSections": [
-    {
-      "id": "section-1",
-      "title": "资源",
-      "links": [
-        { "id": "link-1-1", "label": "文档", "href": "https://nextjs.org/docs" }
-      ]
-    }
-  ],
-  "legalLinks": [
-    { "id": "legal-1", "label": "AGPL-3.0", "href": "https://www.gnu.org/licenses/agpl-3.0.html" }
-  ]
-}
+```yaml
+footer:
+  text: "© 2025 我的博客。保留所有权利。"
+  brandName: "我的博客"
+  brandDescription: "一个基于 Next.js 的轻量博客。"
+  logoIcon: "https://example.com/logo.svg"
+  madeIn: "Open Source"
+  socialLinks:
+    - id: "social-1"
+      label: "GitHub"
+      href: "https://github.com/example"
+  linkSections:
+    - id: "section-1"
+      title: "资源"
+      links:
+        - id: "link-1-1"
+          label: "文档"
+          href: "https://nextjs.org/docs"
+  legalLinks:
+    - id: "legal-1"
+      label: "AGPL-3.0"
+      href: "https://www.gnu.org/licenses/agpl-3.0.html"
 ```
 
 | 字段 | 描述 |
@@ -213,16 +226,32 @@ npm run start
 | `keywords` | SEO 关键词数组 |
 | `twitterHandle` | Twitter 账号 |
 
+#### 文章路由配置 (`articleRoutes`)
+
+规范地址 `/posts/{slug}` 始终开启；下列三个别名默认关闭，可在 `content/settings.yaml` 中独立启用：
+
+```yaml
+articleRoutes:
+  postsId: false
+  postSlug: false
+  postId: false
+```
+
+| 字段 | 控制的地址 | 默认值 |
+| --------------- | -------------- | -------------- |
+| `postsId` | `/posts/{id}` | `false` |
+| `postSlug` | `/post/{slug}` | `false` |
+| `postId` | `/post/{id}` | `false` |
+
 #### Sitemap 配置 (`sitemap`)
 
 使用这个配置块来控制每次构建时是否自动生成 `sitemap.xml`。
 
-```json
-"sitemap": {
-  "enabled": true,
-  "changefreq": "weekly",
-  "priority": 0.7
-}
+```yaml
+sitemap:
+  enabled: true
+  changefreq: "weekly"
+  priority: 0.7
 ```
 
 | 字段 | 可选值 / 范围 | 说明 |
@@ -234,7 +263,7 @@ npm run start
 
 说明：
 
-- 构建时脚本会自动读取 `content/settings.json`。
+- 构建时脚本会自动读取 `content/settings.yaml`。
 - 当 `enabled` 为 `false` 时，会跳过 sitemap 生成。
 - 生成后的文件会写入 `out/sitemap.xml`，同时同步到 `public/sitemap.xml`。
 - 请将 `seo.siteUrl` 设置为你的正式线上域名，否则 sitemap 中会使用当前配置里的占位域名。
@@ -260,14 +289,14 @@ npm run start
 
 博客文章由两部分组成：
 
-1. **文章元数据**：`content/sitedoc.json` 中的 `articles` 数组
-2. **文章内容**：`content/doc/` 目录下的 `.md` 文件
+1. **文章元数据**：`content/sitedoc.yaml` 中的 `articles` 数组
+2. **文章内容**：`content/posts/` 目录下的 `.md` 文件
 
 ### 添加新文章
 
 #### 第 1 步：创建 Markdown 文件
 
-在 `content/doc/` 目录下创建一个新的 `.md` 文件，例如 `10.md`：
+在 `content/posts/` 目录下创建一个新的 `.md` 文件，例如 `10.md`：
 
 ```markdown
 ## 我的第一篇文章
@@ -295,37 +324,47 @@ console.log("Hello World");
 
 #### 第 2 步：注册文章元数据
 
-添加到 `content/sitedoc.json` 中的 `articles` 数组：
+添加到 `content/sitedoc.yaml` 中的 `articles` 数组：
 
-```json
-{
-  "id": "10",
-  "slug": "my-first-post",
-  "title": "我的第一篇文章",
-  "contentPath": "content/doc/10.md",
-  "publishedAt": "2024-08-10T12:00:00.000Z",
-  "excerpt": "这是文章摘要，显示在文章列表中。",
-  "imageUrl": "https://images.unsplash.com/photo-xxx",
-  "imageHint": "图片描述",
-  "categoryId": "tech"
-}
+```yaml
+articles:
+  - id: "10"
+    slug: "my-first-post"
+    title: "我的第一篇文章"
+    contentPath: "10.md"
+    publishedAt: "2024-08-10T12:00:00.000Z"
+    excerpt: "这是文章摘要，显示在文章列表中。"
+    imageUrl: "https://images.unsplash.com/photo-xxx"
+    imageHint: "图片描述"
+    categoryId: "tech"
 ```
 
 #### 字段说明
 
 | 字段 | 必填 | 描述 |
 | ------------- | ---- | -------------------------------------- |
-| `id` | ✅ | 文章唯一标识符（字符串） |
-| `slug` | ✅ | URL 路径标识符，例如 `my-first-post` |
+| `id` | ✅ | 文章唯一标识符；以字母或数字开头，仅使用字母、数字、点、短横线、下划线或波浪线 |
+| `slug` | ✅ | URL 路径标识符，字符规则同 `id`，例如 `my-first-post` |
 | `title` | ✅ | 文章标题 |
-| `contentPath` | ✅ | Markdown 文件路径 |
+| `contentPath` | ✅ | 相对于 `content/posts/` 的 Markdown 文件路径 |
 | `publishedAt` | ✅ | 发布时间（ISO 8601 格式） |
 | `excerpt` | ✅ | 文章摘要（显示在列表页面） |
-| `imageUrl` | ✅ | 封面图片 URL |
+| `imageUrl` | ⬜ | 封面图片 URL 或以 `/` 开头的站内路径 |
 | `imageHint` | ⬜ | 图片描述（用于无障碍） |
-| `categoryId` | ✅ | 分类 ID，对应 `settings.json` 中的分类 |
+| `categoryId` | ⬜ | 分类 ID，对应 `settings.yaml` 中的分类 |
+| `updatedAt` | ⬜ | 最后更新时间（ISO 8601 格式） |
+| `tags` | ⬜ | 文章标签数组，默认为空数组 |
 
-> ⚠️ 注意：如果上面的可空字段导致构建错误，可以保持配置项但值为空。
+> ⚠️ 可选字段未使用时请直接省略，不要给 URL 或日期字段填写空值，否则配置校验会失败。
+
+#### 文章访问地址
+
+每篇文章支持以下访问形式：
+
+- 规范地址：`/posts/{slug}`
+- 可选别名：`/posts/{id}`、`/post/{id}`、`/post/{slug}`
+
+三个别名默认关闭，通过 `settings.yaml` 的 `articleRoutes` 单独开启。启用后的别名页面会显示同一篇文章，但 canonical、Open Graph、结构化数据、sitemap 和 RSS 始终使用 `/posts/{slug}`。ID 和 slug 不能以点结尾、不能使用 Windows 保留设备名，并且在 Unicode 规范化及忽略大小写后不得互相冲突；同一篇文章允许 `id` 与 `slug` 完全相同。
 
 ### 文章排序
 
@@ -333,13 +372,13 @@ console.log("Hello World");
 
 ### 删除文章
 
-1. 从 `sitedoc.json` 的 `articles` 数组中移除对应的条目
+1. 从 `sitedoc.yaml` 的 `articles` 数组中移除对应的条目
 2. （可选）删除对应的 `.md` 文件
 
 ### 修改文章
 
 1. 直接编辑对应的 `.md` 文件来修改内容
-2. 如需修改标题、摘要等，编辑 `sitedoc.json` 中对应的条目
+2. 如需修改标题、摘要等，编辑 `sitedoc.yaml` 中对应的条目
 
 ---
 
@@ -378,35 +417,31 @@ console.log("Hello World");
 
 ## 友链
 
-项目包含一个友链系统，配置在 `content/friends.json` 中。
+项目包含一个友链系统，配置在 `content/friends.yaml` 中。
 
 ### 配置
 
-```json
-{
-  "description": "友链描述",
-  "applyInfo": {
-    "title": "申请友链",
-    "description": "如何申请...",
-    "email": "your@email.com",
-    "agreement": "协议文本"
-  },
-  "links": [
-    {
-      "id": "friend-id",
-      "name": "友链名称",
-      "description": "友链描述",
-      "avatar": "https://example.com/avatar.png",
-      "url": "https://example.com",
-      "tags": ["标签1", "标签2"]
-    }
-  ]
-}
+```yaml
+description: "友链描述"
+applyInfo:
+  title: "申请友链"
+  description: "如何申请..."
+  email: "your@email.com"
+  agreement: "协议文本"
+links:
+  - id: "friend-id"
+    name: "友链名称"
+    description: "友链描述"
+    avatar: "https://example.com/avatar.png"
+    url: "https://example.com"
+    tags:
+      - "标签1"
+      - "标签2"
 ```
 
 ### 添加友链
 
-1. 编辑 [`content/friends.json`](content/friends.json)
+1. 编辑 [`content/friends.yaml`](../friends.yaml)
 2. 在 `links` 数组中添加一个新的对象
 3. 保存文件 - 友链页面会自动更新
 
@@ -423,20 +458,17 @@ npm run build:og
 
 ### 配置
 
-OG 图片设置在 [`content/settings.json`](content/settings.json) 的 `ogImage` 部分：
+OG 图片设置在 [`content/settings.yaml`](../settings.yaml) 的 `ogImage` 部分：
 
-```json
-{
-  "ogImage": {
-    "slogan": "你的标语",
-    "primaryColor": "#3b82f6",
-    "backgroundColor": "#0f172a",
-    "gradientEndColor": "#1e293b",
-    "textColor": "#f8fafc",
-    "secondaryTextColor": "#94a3b8",
-    "tertiaryTextColor": "#64748b"
-  }
-}
+```yaml
+ogImage:
+  slogan: "你的标语"
+  primaryColor: "#3b82f6"
+  backgroundColor: "#0f172a"
+  gradientEndColor: "#1e293b"
+  textColor: "#f8fafc"
+  secondaryTextColor: "#94a3b8"
+  tertiaryTextColor: "#64748b"
 ```
 
 ---
@@ -463,7 +495,7 @@ OG 图片设置在 [`content/settings.json`](content/settings.json) 的 `ogImage
 ## 注意事项
 
 1. 修改配置后重启开发服务器
-2. `categoryId` 必须与 `settings.json` 中的分类 `id` 匹配
+2. 如设置 `categoryId`，其值必须与 `settings.yaml` 中的分类 `id` 匹配
 3. 图片建议使用 CDN 链接，避免在仓库中放置大图片
 4. 发布时间格式：`YYYY-MM-DDTHH:mm:ss.sssZ`
 5. 开发服务器运行在 9002 端口：`npm run dev`

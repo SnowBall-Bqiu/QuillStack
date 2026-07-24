@@ -1,6 +1,7 @@
 import React from 'react';
 import { JsonLd } from './JsonLd';
 import type { SiteSettings } from '@/lib/types';
+import { buildCanonicalArticlePath } from '@/lib/article-paths';
 import { getSiteUrl, buildUrl } from '@/lib/seo';
 
 export interface BreadcrumbItem {
@@ -48,7 +49,7 @@ export function createCategoryDetailBreadcrumb(categoryId: string, categoryName:
 }
 
 export function createArticleBreadcrumb(slug: string, title: string): BreadcrumbItem {
-  return { name: title, path: `/posts/${slug}` };
+  return { name: title, path: buildCanonicalArticlePath(slug) };
 }
 
 export default BreadcrumbSchema;

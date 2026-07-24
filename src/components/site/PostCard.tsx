@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import type { Article, AuthorSettings } from '@/lib/types';
+import { buildCanonicalArticlePath } from '@/lib/article-paths';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
@@ -52,13 +53,14 @@ export default function PostCard({
 }: PostCardProps) {
   const categoryColor = article.category?.color || 'gray';
   const displayExcerpt = excerpt ?? article.excerpt;
+  const articlePath = buildCanonicalArticlePath(article.slug);
 
   return (
     <Card className="group hover:shadow-lg transition-all duration-300 overflow-hidden hover:scale-[1.02] active:scale-[1.01] active:shadow-md">
         <div className="flex flex-col md:flex-row">
             {article.imageUrl && (
               <div className="w-full md:w-1/3 shrink-0 overflow-hidden">
-                  <Link href={`/posts/${article.slug}`} className="block h-full">
+                  <Link href={articlePath} className="block h-full">
                       <div className="aspect-[4/3] relative w-full">
                           <Image
                               src={article.imageUrl}
@@ -91,7 +93,7 @@ export default function PostCard({
                 )}
                 
                 <h2 className="text-2xl font-bold font-headline mb-2">
-                  <Link href={`/posts/${article.slug}`} className="hover:text-primary transition-colors">
+                  <Link href={articlePath} className="hover:text-primary transition-colors">
                     <HighlightedText text={article.title} query={highlightQuery} />
                   </Link>
                 </h2>

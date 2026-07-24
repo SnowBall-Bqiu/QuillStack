@@ -2,40 +2,13 @@ import fs from 'fs/promises';
 import path from 'path';
 import React from 'react';
 import { ImageResponse } from '@vercel/og';
-import { readFileSync } from 'fs';
+import {
+  loadSiteDocumentSync,
+  loadSiteSettingsSync,
+} from '../src/lib/content-config';
+import type { ArticleMetadata, SiteSettings } from '../src/lib/types';
 
-// 站点配置类型
-interface SiteSettings {
-  siteTitle: string;
-  siteDescription: string;
-  header: {
-    title: string;
-    heroImageUrl: string;
-  };
-  author: {
-    name: string;
-    avatarUrl: string;
-  };
-  categories: Array<{
-    id: string;
-    name: string;
-    color: string;
-  }>;
-  seo?: {
-    siteUrl: string;
-    ogImageGenerationLimit: number;
-    fallbackOgImage: string;
-  };
-  ogImage?: {
-    slogan: string;
-    primaryColor: string;
-    backgroundColor: string;
-    gradientEndColor: string;
-    textColor: string;
-    secondaryTextColor: string;
-    tertiaryTextColor: string;
-  };
-}
+type Article = ArticleMetadata;
 
 // OG 图片配置默认值
 const defaultOgConfig = {
@@ -103,30 +76,6 @@ async function resolveImageSrc(src: string): Promise<string> {
 // 获取 OG 配置（合并默认值）
 function getOgConfig(settings: SiteSettings) {
   return { ...defaultOgConfig, ...settings.ogImage };
-}
-
-interface Article {
-  id: string;
-  slug: string;
-  title: string;
-  excerpt: string;
-  imageUrl?: string;
-  categoryId?: string;
-  publishedAt: string;
-}
-
-// 读取配置文件
-function loadSettings(): SiteSettings {
-  const content = readFileSync(path.join(process.cwd(), 'content/settings.json'), 'utf-8');
-  return JSON.parse(content);
-}
-
-function loadArticles(): Article[] {
-  const content = readFileSync(path.join(process.cwd(), 'content/sitedoc.json'), 'utf-8');
-  const data = JSON.parse(content);
-  return data.articles.sort(
-    (a: Article, b: Article) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-  );
 }
 
 // 生成首页 OG 图片
@@ -502,8 +451,10 @@ async function generateDefaultOg(settings: SiteSettings, outputDir: string) {
 async function main() {
   console.log('🚀 开始生成 OG 图片...\n');
 
-  const settings = loadSettings();
-  const articles = loadArticles();
+  const settings = loadSiteSettingsSync();
+  const articles = [...loadSiteDocumentSync().articles].sort(
+    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+  );
   const limit = settings.seo?.ogImageGenerationLimit ?? 10;
 
   // 确保输出目录存在

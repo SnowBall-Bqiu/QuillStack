@@ -43,6 +43,7 @@ export default function SiteHeader({ settings }: SiteHeaderProps) {
     pathname === '/category' ||
     pathname.startsWith('/category/') ||
     pathname.startsWith('/posts/') ||
+    pathname.startsWith('/post/') ||
     pathname === '/friends';
 
   useEffect(() => {

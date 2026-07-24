@@ -61,6 +61,12 @@ QuillStack 提供了以下核心功能：
 npm install
 ```
 
+### 校验 YAML 配置
+
+```bash
+npm run validate:config
+```
+
 ### 开发模式
 
 ```bash
@@ -75,7 +81,11 @@ npm run build
 
 ## 配置说明
 
-站点配置位于 `content/settings.json`，包括：
+QuillStack 现在仅支持 YAML 配置：站点配置位于 `content/settings.yaml`，文章元数据位于 `content/sitedoc.yaml`，友链配置位于 `content/friends.yaml`。项目不再读取旧的 JSON 配置文件；迁移后请重启开发服务器或重新构建。
+
+配置中的已知字段会在加载时校验，错误会直接指出文件和字段路径；未知的自定义字段会被保留。可运行 `npm run validate:config` 单独检查全部配置。
+
+站点配置包括：
 
 - 站点基本信息
 - 导航菜单
@@ -85,13 +95,15 @@ npm run build
 
 ## 文章管理
 
-文章数据存储在 `content/sitedoc.json`，文章内容存储在 `content/posts/` 目录下。
+文章数据存储在 `content/sitedoc.yaml`，文章内容存储在 `content/posts/` 目录下。
 
 ### 添加新文章
 
 1. 在 `content/posts/` 目录下创建 Markdown 文件
-2. 在 `content/sitedoc.json` 中添加文章元数据
+2. 在 `content/sitedoc.yaml` 中添加文章元数据（`contentPath` 使用相对于 `content/posts/` 的文件名，例如 `10.md`）
 3. 重新构建项目
+
+文章规范地址 `/posts/{slug}` 始终开启；`/posts/{id}`、`/post/{id}` 和 `/post/{slug}` 默认关闭，可通过 `settings.yaml` 的 `articleRoutes` 分别开启。ID 与 slug 以字母或数字开头，仅使用字母、数字、点、短横线、下划线或波浪线，并且忽略大小写后不能互相冲突。
 
 ## 技术栈
 

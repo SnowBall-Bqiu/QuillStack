@@ -63,6 +63,9 @@ Hello, welcome to QuillStack! This is a NextJS project initiated by SnowBall (@S
 # Install dependencies
 npm install
 
+# Validate YAML content configuration
+npm run validate:config
+
 # Development mode
 npm run dev
 
@@ -77,7 +80,11 @@ npm run start
 
 ## Configuration Guide
 
-### Site Configuration (`content/settings.json`)
+### Site Configuration (`content/settings.yaml`)
+
+> **YAML-only configuration:** Site configuration is now stored in `content/settings.yaml`, article metadata in `content/sitedoc.yaml`, and friends links in `content/friends.yaml`. JSON configuration files are no longer read. Migrate or rename existing files before building; the examples below use YAML syntax.
+
+Run `npm run validate:config` to validate all three files. Invalid known fields stop development and production builds with the configuration file and field path; unknown custom fields are preserved.
 
 The main configuration file for the site, containing the following sections:
 
@@ -121,18 +128,20 @@ The main configuration file for the site, containing the following sections:
 
 #### Navigation Menu (`navigation`)
 
-```json
-"navigation": [
-  { "id": "1", "label": "Home", "href": "/" },
-  {
-    "id": "2",
-    "label": "Resources",
-    "items": [
-      { "id": "2-1", "label": "All Categories", "href": "/category" },
-      { "id": "2-2", "label": "Friends", "href": "/friends" }
-    ]
-  }
-]
+```yaml
+navigation:
+  - id: "1"
+    label: "Home"
+    href: "/"
+  - id: "2"
+    label: "Resources"
+    items:
+      - id: "2-1"
+        label: "All Categories"
+        href: "/category"
+      - id: "2-2"
+        label: "Friends"
+        href: "/friends"
 ```
 
 | Field | Description |
@@ -146,12 +155,17 @@ The main configuration file for the site, containing the following sections:
 
 #### Category Configuration (`categories`)
 
-```json
-"categories": [
-  { "id": "tech", "name": "Technology", "color": "#3b82f6" },
-  { "id": "server", "name": "Server", "color": "#8b5cf6" },
-  { "id": "thoughts", "name": "Essays", "color": "#f97316" }
-]
+```yaml
+categories:
+  - id: "tech"
+    name: "Technology"
+    color: "#3b82f6"
+  - id: "server"
+    name: "Server"
+    color: "#8b5cf6"
+  - id: "thoughts"
+    name: "Essays"
+    color: "#f97316"
 ```
 
 | Field | Description |
@@ -162,29 +176,28 @@ The main configuration file for the site, containing the following sections:
 
 #### Footer Configuration (`footer`)
 
-```json
-"footer": {
-  "text": "© 2025 My Blog. All rights reserved.",
-  "brandName": "My Blog",
-  "brandDescription": "A lightweight blog built with Next.js.",
-  "logoIcon": "https://example.com/logo.svg",
-  "madeIn": "Open Source",
-  "socialLinks": [
-    { "id": "social-1", "label": "GitHub", "href": "https://github.com/example" }
-  ],
-  "linkSections": [
-    {
-      "id": "section-1",
-      "title": "Resources",
-      "links": [
-        { "id": "link-1-1", "label": "Docs", "href": "https://nextjs.org/docs" }
-      ]
-    }
-  ],
-  "legalLinks": [
-    { "id": "legal-1", "label": "AGPL-3.0", "href": "https://www.gnu.org/licenses/agpl-3.0.html" }
-  ]
-}
+```yaml
+footer:
+  text: "© 2025 My Blog. All rights reserved."
+  brandName: "My Blog"
+  brandDescription: "A lightweight blog built with Next.js."
+  logoIcon: "https://example.com/logo.svg"
+  madeIn: "Open Source"
+  socialLinks:
+    - id: "social-1"
+      label: "GitHub"
+      href: "https://github.com/example"
+  linkSections:
+    - id: "section-1"
+      title: "Resources"
+      links:
+        - id: "link-1-1"
+          label: "Docs"
+          href: "https://nextjs.org/docs"
+  legalLinks:
+    - id: "legal-1"
+      label: "AGPL-3.0"
+      href: "https://www.gnu.org/licenses/agpl-3.0.html"
 ```
 
 | Field | Description |
@@ -215,16 +228,32 @@ The main configuration file for the site, containing the following sections:
 | `keywords` | SEO keywords array |
 | `twitterHandle` | Twitter handle |
 
+#### Article Route Configuration (`articleRoutes`)
+
+The canonical `/posts/{slug}` route is always enabled. The three aliases below are disabled by default and can be enabled independently in `content/settings.yaml`:
+
+```yaml
+articleRoutes:
+  postsId: false
+  postSlug: false
+  postId: false
+```
+
+| Field | Controlled URL | Default |
+| --------------- | -------------- | -------------- |
+| `postsId` | `/posts/{id}` | `false` |
+| `postSlug` | `/post/{slug}` | `false` |
+| `postId` | `/post/{id}` | `false` |
+
 #### Sitemap Configuration (`sitemap`)
 
 Use this block to control whether `sitemap.xml` is generated automatically during each build.
 
-```json
-"sitemap": {
-  "enabled": true,
-  "changefreq": "weekly",
-  "priority": 0.7
-}
+```yaml
+sitemap:
+  enabled: true
+  changefreq: "weekly"
+  priority: 0.7
 ```
 
 | Field | Optional Values / Range | Description |
@@ -235,7 +264,7 @@ Use this block to control whether `sitemap.xml` is generated automatically durin
 
 Notes:
 
-- The script reads `content/settings.json` on every build.
+- The script reads `content/settings.yaml` on every build.
 - If `enabled` is `false`, sitemap generation is skipped.
 - The generated file is written to `out/sitemap.xml` and also synced to `public/sitemap.xml`.
 - Please set `seo.siteUrl` to your real production domain, otherwise sitemap links will use the configured placeholder domain.
@@ -261,14 +290,14 @@ Style configuration for generating social media sharing cards.
 
 Blog articles consist of two parts:
 
-1. **Article Metadata**: `articles` array in `content/sitedoc.json`
-2. **Article Content**: `.md` files in `content/doc/` directory
+1. **Article Metadata**: `articles` array in `content/sitedoc.yaml`
+2. **Article Content**: `.md` files in `content/posts/` directory
 
 ### Adding a New Article
 
 #### Step 1: Create Markdown File
 
-Create a new `.md` file in `content/doc/` directory, e.g., `10.md`:
+Create a new `.md` file in `content/posts/` directory, e.g., `10.md`:
 
 ```markdown
 ## My First Article
@@ -296,37 +325,47 @@ This is a super duper long code block\O/\O/\O/\O/\O/\O/\O/\O/\O/\O/\O/\O/\O/\O/\
 
 #### Step 2: Register Article Metadata
 
-Add to the `articles` array in `content/sitedoc.json`:
+Add to the `articles` array in `content/sitedoc.yaml`:
 
-```json
-{
-  "id": "10",
-  "slug": "my-first-post",
-  "title": "My First Article",
-  "contentPath": "content/doc/10.md",
-  "publishedAt": "2024-08-10T12:00:00.000Z",
-  "excerpt": "This is the article summary, displayed in the article list.",
-  "imageUrl": "https://images.unsplash.com/photo-xxx",
-  "imageHint": "Description of image content",
-  "categoryId": "tech"
-}
+```yaml
+articles:
+  - id: "10"
+    slug: "my-first-post"
+    title: "My First Article"
+    contentPath: "10.md"
+    publishedAt: "2024-08-10T12:00:00.000Z"
+    excerpt: "This is the article summary, displayed in the article list."
+    imageUrl: "https://images.unsplash.com/photo-xxx"
+    imageHint: "Description of image content"
+    categoryId: "tech"
 ```
 
 #### Field Descriptions
 
 | Field | Required | Description |
 | ------------- | ---- | -------------------------------------- |
-| `id` | ✅ | Article unique identifier (string) |
-| `slug` | ✅ | URL path identifier, e.g., `my-first-post` |
+| `id` | ✅ | Unique article identifier starting with a letter or number and using only letters, numbers, dots, hyphens, underscores, or tildes |
+| `slug` | ✅ | URL path identifier with the same character rules as `id`, e.g., `my-first-post` |
 | `title` | ✅ | Article title |
-| `contentPath` | ✅ | Markdown file path |
+| `contentPath` | ✅ | Markdown file path relative to `content/posts/` |
 | `publishedAt` | ✅ | Publication time (ISO 8601 format) |
 | `excerpt` | ✅ | Article summary (displayed in list page) |
-| `imageUrl` | ✅ | Cover image URL |
+| `imageUrl` | ⬜ | Cover image URL or root-relative path |
 | `imageHint` | ⬜ | Image description (for accessibility) |
-| `categoryId` | ✅ | Category ID, corresponding to categories in `settings.json` |
+| `categoryId` | ⬜ | Category ID, corresponding to categories in `settings.yaml` |
+| `updatedAt` | ⬜ | Last update time (ISO 8601 format) |
+| `tags` | ⬜ | Article tag array; defaults to an empty array |
 
-> ⚠️ Note: If the nullable fields above cause build errors, you can keep the configuration item with an empty value.
+> ⚠️ Omit optional fields when they are unused. Do not assign empty values to URL or date fields, because configuration validation will reject them.
+
+#### Article Access URLs
+
+Each article is available through the following paths:
+
+- Canonical URL: `/posts/{slug}`
+- Optional aliases: `/posts/{id}`, `/post/{id}`, `/post/{slug}`
+
+All three aliases are disabled by default and can be enabled independently through `articleRoutes` in `settings.yaml`. Enabled aliases render the same article but keep `/posts/{slug}` as their canonical, Open Graph, structured-data, sitemap, and RSS URL. IDs and slugs cannot end with a dot or use Windows reserved device names, and must remain unique after Unicode normalization and case folding; an article may use the exact same value for its own `id` and `slug`.
 
 ### Article Sorting
 
@@ -334,13 +373,13 @@ Articles are sorted in descending order by `publishedAt` time, with the newest a
 
 ### Deleting Articles
 
-1. Remove the corresponding entry from the `articles` array in `sitedoc.json`
+1. Remove the corresponding entry from the `articles` array in `sitedoc.yaml`
 2. (Optional) Delete the corresponding `.md` file
 
 ### Modifying Articles
 
 1. Directly edit the corresponding `.md` file to modify content
-2. To modify title, summary, etc., edit the corresponding entry in `sitedoc.json`
+2. To modify title, summary, etc., edit the corresponding entry in `sitedoc.yaml`
 
 ---
 
@@ -382,10 +421,10 @@ The project supports embedding Bilibili videos in Markdown articles using a cust
 ```
 QuillStack/
 ├── content/
-│   ├── settings.json    # Site configuration
-│   ├── sitedoc.json     # Article metadata
-│   ├── friends.json     # Friends links configuration
-│   └── doc/             # Markdown articles directory
+│   ├── settings.yaml    # Site configuration
+│   ├── sitedoc.yaml     # Article metadata
+│   ├── friends.yaml     # Friends links configuration
+│   └── posts/           # Markdown articles directory
 │       ├── 1.md
 │       ├── 2.md
 │       └── ...
@@ -412,35 +451,31 @@ QuillStack/
 
 ## Friends Links
 
-The project includes a friends links system configured in [`content/friends.json`](content/friends.json).
+The project includes a friends links system configured in [`content/friends.yaml`](content/friends.yaml).
 
 ### Configuration
 
-```json
-{
-  "description": "Friends description",
-  "applyInfo": {
-    "title": "Apply for friendship",
-    "description": "How to apply...",
-    "email": "your@email.com",
-    "agreement": "Agreement text"
-  },
-  "links": [
-    {
-      "id": "friend-id",
-      "name": "Friend Name",
-      "description": "Friend description",
-      "avatar": "https://example.com/avatar.png",
-      "url": "https://example.com",
-      "tags": ["Tag1", "Tag2"]
-    }
-  ]
-}
+```yaml
+description: "Friends description"
+applyInfo:
+  title: "Apply for friendship"
+  description: "How to apply..."
+  email: "your@email.com"
+  agreement: "Agreement text"
+links:
+  - id: "friend-id"
+    name: "Friend Name"
+    description: "Friend description"
+    avatar: "https://example.com/avatar.png"
+    url: "https://example.com"
+    tags:
+      - "Tag1"
+      - "Tag2"
 ```
 
 ### Adding a Friend
 
-1. Edit [`content/friends.json`](content/friends.json)
+1. Edit [`content/friends.yaml`](content/friends.yaml)
 2. Add a new object to the `links` array
 3. Save the file - the friends page will update automatically
 
@@ -457,20 +492,17 @@ npm run build:og
 
 ### Configuration
 
-OG image settings are in `content/settings.json` under the `ogImage` section:
+OG image settings are in `content/settings.yaml` under the `ogImage` section:
 
-```json
-{
-  "ogImage": {
-    "slogan": "Your Slogan",
-    "primaryColor": "#3b82f6",
-    "backgroundColor": "#0f172a",
-    "gradientEndColor": "#1e293b",
-    "textColor": "#f8fafc",
-    "secondaryTextColor": "#94a3b8",
-    "tertiaryTextColor": "#64748b"
-  }
-}
+```yaml
+ogImage:
+  slogan: "Your Slogan"
+  primaryColor: "#3b82f6"
+  backgroundColor: "#0f172a"
+  gradientEndColor: "#1e293b"
+  textColor: "#f8fafc"
+  secondaryTextColor: "#94a3b8"
+  tertiaryTextColor: "#64748b"
 ```
 
 ---
@@ -497,7 +529,7 @@ OG image settings are in `content/settings.json` under the `ogImage` section:
 ## Notes
 
 1. Restart the development server after modifying configuration
-2. `categoryId` must match the category `id` in `settings.json`
+2. When set, `categoryId` must match the category `id` in `settings.yaml`
 3. Images are recommended to use CDN links, avoid putting large images in the repository
 4. Publication time format: `YYYY-MM-DDTHH:mm:ss.sssZ`
 5. The development server runs on port 9002: `npm run dev`

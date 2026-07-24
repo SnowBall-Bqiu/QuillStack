@@ -1,6 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import type { SiteSettings, Article, Category, FriendLinkSettings } from './types';
+import { loadFriendLinks, loadSiteDocument, loadSiteSettings } from './content-config';
 import { calculateReadingTime } from './utils';
 
 // This file uses 'fs' and 'path', so it should only be imported on the server.
@@ -8,29 +9,19 @@ import { calculateReadingTime } from './utils';
 // data-fetching hook (like useEffect) or pass the data as props from a
 // Server Component.
 
-// Helper function to get file paths
-const getContentPath = (fileName: string) => path.join(process.cwd(), 'content', fileName);
-
 // --- API 函数 ---
 
 // 模拟API延迟
 const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
 
-async function readJsonFile<T>(filePath: string): Promise<T> {
-  const fileContent = await fs.readFile(filePath, 'utf-8');
-  return JSON.parse(fileContent);
-}
-
 export async function getSiteSettings(): Promise<SiteSettings> {
   await delay(50);
-  const settings = await readJsonFile<SiteSettings>(getContentPath('settings.json'));
-  return settings;
+  return loadSiteSettings();
 }
 
 export async function getArticles(): Promise<Article[]> {
   await delay(50);
-  const siteDocPath = getContentPath('sitedoc.json');
-  const siteDoc = await readJsonFile<{ articles: Article[] }>(siteDocPath);
+  const siteDoc = await loadSiteDocument();
   const settings = await getSiteSettings();
   const categoriesById = new Map(settings.categories.map(cat => [cat.id, cat]));
 
@@ -87,5 +78,5 @@ export async function getCategory(slug: string): Promise<Category | undefined> {
 
 export async function getFriendLinks(): Promise<FriendLinkSettings> {
   await delay(50);
-  return readJsonFile<FriendLinkSettings>(getContentPath('friends.json'));
+  return loadFriendLinks();
 }
