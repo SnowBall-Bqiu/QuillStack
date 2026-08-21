@@ -11,10 +11,6 @@ Hello, welcome to QuillStack! This is a NextJS project initiated by SnowBall (@S
 
 [Commit History](https://github.com/QuillStack-Blog/QuillStack/commits/main)
 
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=QuillStack-Blog/QuillStack&type=Date)](https://star-history.com/#QuillStack-Blog/QuillStack&Date)
-
 ## Contributors
 
 [![Contributors](https://contrib.rocks/image?repo=QuillStack-Blog/QuillStack)](https://github.com/QuillStack-Blog/QuillStack/graphs/contributors)
