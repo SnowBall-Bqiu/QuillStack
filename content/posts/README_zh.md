@@ -346,7 +346,7 @@ articles:
 | `id` | ✅ | 文章唯一标识符；以字母或数字开头，仅使用字母、数字、点、短横线、下划线或波浪线 |
 | `slug` | ✅ | URL 路径标识符，字符规则同 `id`，例如 `my-first-post` |
 | `title` | ✅ | 文章标题 |
-| `contentPath` | ✅ | 相对于 `content/posts/` 的 Markdown 文件路径 |
+| `contentPath` | ✅ | Markdown 路径；默认相对于 `content/posts/`，以 `content/` 开头时相对于项目根目录，支持中文文件名 |
 | `publishedAt` | ✅ | 发布时间（ISO 8601 格式） |
 | `excerpt` | ✅ | 文章摘要（显示在列表页面） |
 | `imageUrl` | ⬜ | 封面图片 URL 或以 `/` 开头的站内路径 |

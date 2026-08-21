@@ -72,6 +72,22 @@ test('rejects invalid article dates before generator scripts run', () => {
   );
 });
 
+test('rejects article content paths outside content or with a non-Markdown extension', () => {
+  const baseSource = readFileSync('content/sitedoc.yaml', 'utf8');
+
+  for (const invalidPath of ['../../outside.md', 'content/../outside.md', 'content/doc/file.txt']) {
+    const source = baseSource.replace(
+      'contentPath: "getting-started.md"',
+      `contentPath: "${invalidPath}"`
+    );
+
+    assert.throws(
+      () => parseConfigSource('sitedoc.yaml', source, siteDocSchema),
+      /配置校验失败 content\/sitedoc\.yaml[\s\S]*articles\.0\.contentPath[\s\S]*contentPath/
+    );
+  }
+});
+
 test('rejects article IDs and slugs that collide across articles', () => {
   const source = readFileSync('content/sitedoc.yaml', 'utf8')
     .replace('slug: "admonitions-demo"', 'slug: "1"');

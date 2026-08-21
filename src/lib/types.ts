@@ -3,6 +3,7 @@ import {
   isPortableArticleRouteSegment,
   normalizeArticleRouteSegment,
 } from './article-paths';
+import { resolveArticleContentPath } from './article-content';
 
 const absoluteUrlSchema = z.string().url();
 
@@ -159,11 +160,22 @@ const articleRouteSegmentSchema = z.string()
     '文章路由标识只能包含字母、数字、点、短横线、下划线或波浪线，必须以字母或数字开头、不能以点结尾，也不能使用 Windows 保留设备名'
   );
 
+const articleContentPathSchema = z.string().superRefine((value, context) => {
+  try {
+    resolveArticleContentPath(value);
+  } catch (error) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: error instanceof Error ? error.message : '文章 contentPath 无效',
+    });
+  }
+});
+
 export const articleMetadataSchema = z.object({
   id: articleRouteSegmentSchema,
   slug: articleRouteSegmentSchema,
   title: z.string(),
-  contentPath: z.string(),
+  contentPath: articleContentPathSchema,
   publishedAt: isoDateTimeSchema,
   excerpt: z.string(),
   imageUrl: imageSourceSchema.optional(),

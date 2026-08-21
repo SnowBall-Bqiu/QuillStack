@@ -100,7 +100,7 @@ QuillStack 现在仅支持 YAML 配置：站点配置位于 `content/settings.ya
 ### 添加新文章
 
 1. 在 `content/posts/` 目录下创建 Markdown 文件
-2. 在 `content/sitedoc.yaml` 中添加文章元数据（`contentPath` 使用相对于 `content/posts/` 的文件名，例如 `10.md`）
+2. 在 `content/sitedoc.yaml` 中添加文章元数据（`contentPath` 默认相对于 `content/posts/`，例如 `10.md`；也可填写 `content/doc/2026/中文文章.md` 这类项目相对路径）
 3. 重新构建项目
 
 文章规范地址 `/posts/{slug}` 始终开启；`/posts/{id}`、`/post/{id}` 和 `/post/{slug}` 默认关闭，可通过 `settings.yaml` 的 `articleRoutes` 分别开启。ID 与 slug 以字母或数字开头，仅使用字母、数字、点、短横线、下划线或波浪线，并且忽略大小写后不能互相冲突。

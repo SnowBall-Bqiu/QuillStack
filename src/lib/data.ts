@@ -1,10 +1,10 @@
 import { promises as fs } from 'fs';
-import path from 'path';
 import type { SiteSettings, Article, Category, FriendLinkSettings } from './types';
 import { loadFriendLinks, loadSiteDocument, loadSiteSettings } from './content-config';
+import { resolveArticleContentPath } from './article-content';
 import { calculateReadingTime } from './utils';
 
-// This file uses 'fs' and 'path', so it should only be imported on the server.
+// This file uses filesystem APIs, so it should only be imported on the server.
 // To use its functions on the client, you must wrap them in a client-side
 // data-fetching hook (like useEffect) or pass the data as props from a
 // Server Component.
@@ -36,7 +36,7 @@ export async function getArticles(): Promise<Article[]> {
     let content = '';
     if (article.contentPath) {
       try {
-        content = await fs.readFile(path.join(process.cwd(), 'content', 'posts', article.contentPath), 'utf-8');
+        content = await fs.readFile(resolveArticleContentPath(article.contentPath), 'utf-8');
       } catch {
         // 如果文件不存在，忽略错误
       }
@@ -50,18 +50,23 @@ export async function getArticles(): Promise<Article[]> {
 
 export async function getArticle(idOrSlug: string): Promise<Article | undefined> {
   await delay(50);
-  const articles = await getArticles();
-  const articleMeta = articles.find(a => a.id === idOrSlug || a.slug === idOrSlug);
+  const [siteDoc, settings] = await Promise.all([loadSiteDocument(), loadSiteSettings()]);
+  const articleMeta = siteDoc.articles.find(a => a.id === idOrSlug || a.slug === idOrSlug);
 
   if (!articleMeta || !articleMeta.contentPath) {
     return undefined;
   }
 
   try {
-    const content = await fs.readFile(path.join(process.cwd(), 'content', 'posts', articleMeta.contentPath), 'utf-8');
+    const content = await fs.readFile(resolveArticleContentPath(articleMeta.contentPath), 'utf-8');
     const readingTime = calculateReadingTime(content);
+    const category = articleMeta.categoryId
+      ? settings.categories.find((item) => item.id === articleMeta.categoryId)
+      : undefined;
+
     return {
       ...articleMeta,
+      category,
       content,
       readingTime,
     };

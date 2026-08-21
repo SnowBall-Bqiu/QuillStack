@@ -6,7 +6,7 @@ articles:
     slug: "quillstack-blog-info"
     # 文章标题，显示在文章页、列表页和搜索结果中
     title: "INFO的使用"
-    # 正文 Markdown 文件路径，相对于 content/posts/ 目录
+    # 正文 Markdown 文件路径：默认相对于 content/posts/；以 content/ 开头时相对于项目根目录，支持中文文件名
     contentPath: "getting-started.md"
     # 文章发布时间，使用 ISO 8601 日期时间格式
     publishedAt: "2024-08-02T12:00:00.000Z"

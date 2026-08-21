@@ -347,7 +347,7 @@ articles:
 | `id` | ✅ | Unique article identifier starting with a letter or number and using only letters, numbers, dots, hyphens, underscores, or tildes |
 | `slug` | ✅ | URL path identifier with the same character rules as `id`, e.g., `my-first-post` |
 | `title` | ✅ | Article title |
-| `contentPath` | ✅ | Markdown file path relative to `content/posts/` |
+| `contentPath` | ✅ | Markdown path relative to `content/posts/`, or project-relative when it starts with `content/`; Unicode filenames are supported |
 | `publishedAt` | ✅ | Publication time (ISO 8601 format) |
 | `excerpt` | ✅ | Article summary (displayed in list page) |
 | `imageUrl` | ⬜ | Cover image URL or root-relative path |

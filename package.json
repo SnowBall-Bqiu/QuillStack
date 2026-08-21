@@ -13,6 +13,7 @@
     "build:rss": "tsx scripts/generate-rss.ts",
     "validate:config": "tsx scripts/validate-content-config.ts",
     "test:config": "tsx --test src/lib/content-config.test.ts",
+    "test:content": "tsx --test src/lib/article-content.test.ts",
     "test:routes": "tsx --test src/lib/article-routes.test.ts",
     "cleanup:routes": "tsx scripts/cleanup-article-route-sentinels.ts",
     "verify:routes": "tsx scripts/verify-article-routes.ts",
