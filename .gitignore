@@ -81,3 +81,6 @@ storybook-static/
 CODE_ISSUE_SUMMARY.md
 DEVELOPMENT_PLAN.md
 /.agents
+
+# Keep separately installed plugins outside the public source tree.
+/plugins/

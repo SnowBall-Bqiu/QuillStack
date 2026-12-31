@@ -10,9 +10,9 @@ const file = (url: string, name?: string): Asset => ({ url, name, size: 4, publi
 
 test('批量下载依次鉴权取回原件，使用安全的不重名文件，并在触发下载后释放地址', async t => {
   const assets = [
-    file('/uploads/一 %23 & #.png', '../白球.PNG'),
-    file('/uploads/二.png', '..\\白球.png'),
-    file('/files/白球 (2).PNG'),
+    file('/uploads/一 %23 & #.png', '../图标.PNG'),
+    file('/uploads/二.png', '..\\图标.png'),
+    file('/files/图标 (2).PNG'),
     file('/files/aux.txt'),
     file('/files/docs/note.txt', 'c:\\a\\note:1.txt'),
   ];
@@ -51,7 +51,7 @@ test('批量下载依次鉴权取回原件，使用安全的不重名文件，�
   assert.equal(anchor.href, 'blob:archive');
   assert.match(anchor.download, /\.zip$/);
   const decoded = unzipSync(new Uint8Array(await archive.arrayBuffer()));
-  assert.deepEqual(Object.keys(decoded), ['白球.PNG', '白球 (2).png', '白球 (2) (2).PNG', '_aux.txt', 'note_1.txt']);
+  assert.deepEqual(Object.keys(decoded), ['图标.PNG', '图标 (2).png', '图标 (2) (2).PNG', '_aux.txt', 'note_1.txt']);
   Object.values(decoded).forEach((data, i) => assert.deepEqual([...data], [0, 128, 255, i + 1]));
   assert.equal(revoked, false);
   cleanup?.();
