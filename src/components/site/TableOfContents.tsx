@@ -1,5 +1,7 @@
 'use client';
 
+import { useReaderLanguage } from './ReaderLanguage';
+import { navigateToHeading, readerHeading } from './ReadingTools';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -71,11 +73,13 @@ function TOCBranch({
   activeId,
   expandedIds,
   onNavigate,
+  hidden = false,
 }: {
   items: TOCTreeItem[];
   activeId: string;
   expandedIds: Set<string>;
   onNavigate: (id: string) => void;
+  hidden?: boolean;
 }) {
   return (
     <ul className="space-y-1">
@@ -87,7 +91,11 @@ function TOCBranch({
         return (
           <li key={item.id}>
             <button
+              type="button"
               data-toc-id={item.id}
+              aria-current={isActive ? 'location' : undefined}
+              aria-expanded={hasChildren ? isExpanded : undefined}
+              tabIndex={hidden ? -1 : undefined}
               onClick={() => onNavigate(item.id)}
               className={cn(
                 'flex w-full items-start gap-2 rounded-md px-3 py-1.5 text-left text-sm transition-all duration-200 hover:text-foreground',
@@ -110,6 +118,7 @@ function TOCBranch({
 
             {hasChildren && (
               <div
+                aria-hidden={!isExpanded}
                 className={cn(
                   'grid transition-all duration-300 ease-out',
                   isExpanded ? 'mt-1 grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
@@ -124,6 +133,7 @@ function TOCBranch({
                   >
                     <TOCBranch
                       items={item.children}
+                      hidden={hidden || !isExpanded}
                       activeId={activeId}
                       expandedIds={expandedIds}
                       onNavigate={onNavigate}
@@ -140,6 +150,7 @@ function TOCBranch({
 }
 
 export function TableOfContents({ items, className }: TableOfContentsProps) {
+  const {english} = useReaderLanguage();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [activeId, setActiveId] = useState<string>('');
 
@@ -153,43 +164,52 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
   }, [tocTree, activeId]);
 
   useEffect(() => {
-    const visibleHeadings = new Map<string, number>();
+    const allHeadings = items
+      .map(item => readerHeading(item.id))
+      .filter((element): element is HTMLElement => element !== null);
+    if (!allHeadings.length) return;
 
-    const updateActiveHeading = () => {
-      if (visibleHeadings.size === 0) {
-        return;
-      }
+    // A closed disclosure gives its headings a zero top offset, which would
+    // break the document-order search used to highlight the current section.
+    let headings: HTMLElement[] = [];
+    function refresh() {
+      headings = allHeadings.filter(heading => !heading.closest('details:not([open])'));
+      update();
+    }
 
-      const sorted = Array.from(visibleHeadings.entries()).sort((a, b) => a[1] - b[1]);
-      setActiveId(sorted[0][0]);
+    let frame = 0;
+    function update() {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        // Find the most recent heading past the fixed header. Measuring the
+        // visible position also handles URL jumps and images finishing loading.
+        let low = 0;
+        let high = headings.length;
+        while (low < high) {
+          const middle = (low + high) >>> 1;
+          if (headings[middle].getBoundingClientRect().top <= 97) low = middle + 1;
+          else high = middle;
+        }
+        const firstVisible = !low && headings.length && headings[0].getBoundingClientRect().top < window.innerHeight * .4;
+        setActiveId(firstVisible ? headings[0].id : headings[low - 1]?.id || '');
+      });
+    }
+
+    const article = allHeadings[0].closest('article');
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    if (article) resize?.observe(article);
+    article?.addEventListener('toggle', refresh, true);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    refresh();
+    return () => {
+      article?.removeEventListener('toggle', refresh, true);
+      resize?.disconnect();
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
     };
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            visibleHeadings.set(entry.target.id, entry.boundingClientRect.top);
-          } else {
-            visibleHeadings.delete(entry.target.id);
-          }
-        });
-
-        updateActiveHeading();
-      },
-      {
-        rootMargin: '-96px 0px -60% 0px',
-        threshold: [0, 1],
-      }
-    );
-
-    items.forEach((item) => {
-      const element = document.getElementById(item.id);
-      if (element) {
-        observer.observe(element);
-      }
-    });
-
-    return () => observer.disconnect();
   }, [items]);
 
   useEffect(() => {
@@ -246,22 +266,13 @@ export function TableOfContents({ items, className }: TableOfContentsProps) {
   }
 
   const scrollToHeading = (id: string) => {
-    const element = document.getElementById(id);
-    if (element) {
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const headerOffset = 96;
-      const top = element.getBoundingClientRect().top + window.scrollY - headerOffset;
-
-      window.scrollTo({
-        top: Math.max(0, top),
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-      });
-    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (navigateToHeading(id, reduced ? 'auto' : 'smooth')) setActiveId(id);
   };
 
   return (
-    <nav className={cn('toc flex flex-col', className)}>
-      <h2 className="mb-3 text-sm font-semibold text-foreground flex-shrink-0">目录</h2>
+    <nav aria-label={english ? 'Table of contents' : '文章目录'} className={cn('toc flex flex-col', className)}>
+      <h2 className="mb-3 text-sm font-semibold text-foreground flex-shrink-0">{english ? 'Contents' : '目录'}</h2>
       <div
         ref={scrollContainerRef}
         className="border-l border-border pl-1 overflow-y-auto max-h-[calc(100vh-20rem)] scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent"

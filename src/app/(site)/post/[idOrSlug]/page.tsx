@@ -9,17 +9,16 @@ type PostAliasPageProps = {
   params: Promise<{ idOrSlug: string }>;
 };
 
-export const dynamicParams = false;
-
 export async function generateStaticParams() {
+  if (process.env.QS_NEXT_MODE === 'isr') return [];
   return ensureStaticArticleRouteSegments(await getPostArticleRouteSegments())
     .map((idOrSlug) => ({ idOrSlug }));
 }
 
 export async function generateMetadata({ params }: PostAliasPageProps): Promise<Metadata> {
-  return generateArticleMetadata((await params).idOrSlug);
+  return generateArticleMetadata((await params).idOrSlug, 'post');
 }
 
 export default async function PostAliasPage({ params }: PostAliasPageProps) {
-  return <ArticlePage idOrSlug={(await params).idOrSlug} />;
+  return <ArticlePage prefix="post" idOrSlug={(await params).idOrSlug} />;
 }

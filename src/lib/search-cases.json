@@ -1,0 +1,22 @@
+[
+  [
+    "<div>htmlExampleUnique</div>\n\ncafé Mixed **words**",
+    "htmlExampleUnique café Mixed words"
+  ],
+  [
+    "<div>See <b>A&amp;B</b>, &copy; &#x1f600; &nbsp; a</div>\n\n<script>private</script>",
+    "See A&B, © 😀 a"
+  ],
+  [
+    "Title | Value\n---|---\nA | `inline`\n\n[link](https://example.org) ![alt](/secret.png)",
+    "Title Value A inline link"
+  ],
+  [
+    "Before\n\n~~~js\nskip\n~~~\n\nAfter <!-- skip --> text",
+    "Before After text"
+  ],
+  [
+    "<pre>hidden</pre>\n\n<iframe src=\"https://example.org\">hidden</iframe>\n\n中文**组合**",
+    "中文组合"
+  ]
+]

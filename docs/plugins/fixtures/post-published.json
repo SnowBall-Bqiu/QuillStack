@@ -1,0 +1,16 @@
+{
+  "apiVersion": "1.0",
+  "pluginId": "example.updates",
+  "requestId": "req-075",
+  "eventId": "evt-publish-035-v7",
+  "siteId": "site-demo",
+  "event": "post.published",
+  "contentId": "35",
+  "contentVersion": 7,
+  "occurredAt": "2026-12-13T08:00:00.000+08:00",
+  "deadline": "2026-12-13T08:00:00.500+08:00",
+  "handler": "on-publish",
+  "storage": {
+    "deliveries": 0
+  }
+}

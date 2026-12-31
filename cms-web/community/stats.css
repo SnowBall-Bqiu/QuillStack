@@ -1,0 +1,130 @@
+.qs-admin .ip-admin {
+  & .ip-stats-heading { gap: 8px 14px }
+  & .ip-stats-heading > div { flex: 1; min-width: 0 }
+  & .ip-stats-heading small { margin-top: 3px }
+  & :is(.ip-stats, .ip-breakdown) {
+    padding: 3px;
+    background: var(--qs-panel);
+    font-variant-numeric: tabular-nums;
+  }
+  & .ip-totals {
+    --tab-shadow: none;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+  }
+  & .ip-totals button {
+    display: grid;
+    justify-items: start;
+    align-content: start;
+    gap: 4px;
+    padding: 11px clamp(8px, 1.35vw, 20px) 12px;
+    border-radius: var(--qs-small-radius);
+    text-align: left;
+    color: var(--qs-muted);
+    transition: background-color .16s ease, color .16s ease;
+  }
+  & .ip-totals button[aria-pressed=false]:is(:hover,:focus-visible) {
+    background: color-mix(in srgb, var(--qs-paper) 55%, transparent);
+    color: var(--qs-ink);
+  }
+  & .ip-totals button[aria-pressed=true] { color: var(--qs-active) }
+  & .ip-totals button:focus-visible { z-index: 1; outline-offset: -2px }
+  & .ip-metric-label { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500 }
+  & .ip-totals i { width: 7px; height: 7px; border-radius: 50%; flex: none }
+  & .ip-totals strong {
+    color: var(--qs-ink);
+    font-size: 20px;
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -.025em;
+    max-width: 100%;
+  }
+  & .ip-chart, & .ip-data { border-radius: var(--qs-small-radius); background: var(--qs-paper) }
+  & .ip-chart { margin-top: 4px; padding: 14px 16px 16px }
+  & .ip-chart figcaption { display: flex; gap: 8px; justify-content: space-between; font-size: 13px }
+  & .ip-chart figcaption b { font-weight: 550 }
+  & .ip-chart ol {
+    display: grid;
+    grid-template-columns: minmax(90px, 26%) minmax(0, 1fr) minmax(36px, max-content);
+    column-gap: 15px;
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    font-size: 12px;
+  }
+  & .ip-chart li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: inherit;
+    grid-template-columns: subgrid;
+    align-items: center;
+    column-gap: inherit;
+    min-height: 27px;
+  }
+  & .ip-chart li span {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    text-align: right;
+    color: var(--qs-muted);
+  }
+  & .ip-chart li > div {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    background: repeating-linear-gradient(to right, var(--qs-hair) 0 1px, transparent 1px 25%);
+    border-right: 1px solid var(--qs-hair);
+  }
+  & .ip-chart li i {
+    display: block;
+    height: 10px;
+    border-radius: 0 3px 3px 0;
+    background: var(--ip-current);
+    transform-origin: left;
+    animation: ip-grow .26s cubic-bezier(.18,.65,.32,1) both;
+  }
+  & .ip-chart li b { font-weight: 550; text-align: right }
+  & .ip-chart > p { padding-block: 34px; text-align: center }
+  & .ip-metrics {
+    padding: 12px 16px;
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 2.9fr) repeat(4, minmax(78px, 1fr));
+    gap: 8px;
+    font-size: 13px;
+    color: var(--qs-ink);
+    transition: background-color .16s ease;
+  }
+  & .ip-metrics.ip-labels { color: var(--qs-muted); font-size: 12px; padding-block: 7px 10px }
+  & .ip-metrics b { font-weight: 500 }
+  & .ip-metrics + .ip-metrics { border-top: 1px solid var(--qs-hair) }
+  & .ip-metrics > :not(:first-child) { text-align: right }
+  & .ip-metrics small { display: none }
+  & .ip-metrics .ip-sorted { color: var(--qs-active) }
+  & .ip-data { overflow: hidden }
+  & .ip-data .ip-metrics:hover { background: color-mix(in srgb, var(--qs-accent) 6%, transparent) }
+}
+@keyframes ip-grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+@media (max-width: 740px) {
+  .qs-admin .ip-admin {
+    & .ip-totals { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+    & .ip-totals button { padding: 9px 8px }
+    & .ip-metric-label { gap: 5px }
+    & .ip-totals strong { font-size: 18px }
+    & .ip-chart { padding: 12px }
+    & .ip-chart ol { grid-template-columns: minmax(72px, 35%) minmax(0, 1fr) minmax(26px, max-content); column-gap: 8px }
+    & .ip-metrics { padding: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)) }
+    & .ip-metrics b { grid-column: 1 / -1 }
+    & .ip-metrics > :not(:first-child) { text-align: left }
+    & .ip-metrics small { display: block }
+    & .ip-metrics.ip-labels { display: block; padding-inline: 12px }
+    & .ip-metrics.ip-labels > :not(:first-child) { display: none }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-admin .ip-admin {
+    & .ip-chart li i { animation: none }
+    & .ip-totals button, & .ip-metrics { transition: none }
+  }
+}

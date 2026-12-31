@@ -37,11 +37,11 @@ export function BreadcrumbSchema({ items, settings }: BreadcrumbSchemaProps) {
 
 // 预设的面包屑配置
 export function createHomeBreadcrumb(settings: SiteSettings): BreadcrumbItem {
-  return { name: '首页', path: '/' };
+  return { name: settings.i18n?.enabled && settings.i18n.defaultLanguage === 'en' ? 'Home' : '首页', path: '/' };
 }
 
-export function createCategoryBreadcrumb(): BreadcrumbItem {
-  return { name: '分类', path: '/category' };
+export function createCategoryBreadcrumb(settings?: SiteSettings): BreadcrumbItem {
+  return { name: settings?.i18n?.enabled && settings.i18n.defaultLanguage === 'en' ? 'Categories' : '分类', path: '/category' };
 }
 
 export function createCategoryDetailBreadcrumb(categoryId: string, categoryName: string): BreadcrumbItem {

@@ -1,0 +1,120 @@
+.qs-admin .qs-account fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+  min-width: 0;
+}
+.qs-admin .signin .sheet {
+  grid-template-columns: minmax(0, 1fr);
+}
+.qs-admin .ip-admin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  color: var(--qs-ink);
+  overflow-wrap: anywhere;
+  & .title-row { margin: 0 }
+  & h2 { font-size: 15px; font-weight: 600 }
+  & .tabs { flex-wrap: wrap; width: fit-content }
+  & fieldset { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 14px }
+  & .ip-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0 16px 16px;
+  }
+  & .ip-block > h2, & .ip-block > .ip-heading {
+    margin-inline: -16px;
+    padding: 12px 16px;
+    background: var(--qs-panel);
+  }
+  & .ip-rule { grid-template-columns: minmax(220px, .75fr) minmax(0, 1.4fr); align-items: center; gap: 12px 24px }
+  & .ip-rule h2, & .ip-rule .toggles { grid-column: 1 / -1 }
+  & .ip-block > label { max-width: 420px }
+  & .ip-inline { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center }
+  & > .ip-inline, & .ip-block > .ip-inline { justify-content: space-between }
+  & .ip-inline .admin-select.ip-filter { width: auto }
+  & .muted { color: var(--qs-muted); font-size: 13px; line-height: 1.65 }
+  & .toggles { gap: 10px 20px }
+  & .ip-service { border-top: 1px solid var(--qs-hair); margin: 0; padding-top: 10px }
+  & .ip-service summary { display: flex; align-items: center; gap: 10px; padding: 3px 0; list-style: none }
+  & .ip-service summary::-webkit-details-marker { display: none }
+  & .ip-service summary::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(-45deg);
+    transition: transform .16s ease;
+  }
+  & .ip-service[open] summary::before { transform: rotate(45deg) }
+  & .ip-service summary strong { color: var(--qs-ink); font-size: 13px; font-weight: 550; transition: color .16s ease }
+  & .ip-service summary:is(:hover, :focus-visible) strong { color: var(--qs-active) }
+  & .ip-service summary .status { margin-left: auto }
+  & .ip-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin-top: 14px }
+  & .ip-service[open] .ip-pair { animation: ip-reveal .18s ease-out both }
+  & .ip-wide { grid-column: 1 / -1 }
+  & .ip-scenes { border: 1px solid var(--qs-hair); border-radius: var(--qs-control-radius) }
+  & .ip-scene { display: grid; grid-template-columns: 1fr 1.4fr 1.35fr; align-items: center; gap: 14px; padding: 8px 14px; font-size: 13px }
+  & .ip-scene:first-child { font-size: 12px; background: var(--qs-panel); border-radius: var(--qs-small-radius) var(--qs-small-radius) 0 0 }
+  & .ip-scene + .ip-scene { border-top: 1px solid var(--qs-hair) }
+  & .ip-scene output { font-size: 12px; color: var(--qs-active) }
+  & .ip-actions {
+    padding: 10px 0 12px;
+    background: var(--qs-desk);
+    border-top: 1px solid var(--qs-hair);
+    z-index: 1;
+  }
+  & .ip-actions[data-dirty=true] { position: sticky; bottom: 0 }
+  & .ip-actions > .ip-inline { justify-content: flex-end }
+  & .ip-actions [role=status] { color: var(--qs-active); margin-right: auto }
+  & .ip-actions [role=alert] { margin-top: 0 }
+  & .ip-record { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; font-size: 13px }
+  & .ip-record > :first-child { min-width: 0 }
+  & .ip-record > :last-child { flex-shrink: 0 }
+  & .ip-record + .ip-record { border-top: 1px solid var(--qs-hair) }
+  & .ip-record time { font-size: 12px }
+  & .ip-record p { line-height: 1.65 }
+  & .ip-record:hover { background: color-mix(in srgb, var(--qs-accent) 5%, transparent) }
+  & .ip-record .status[data-state=pending] {
+    color: var(--qs-active);
+    background: color-mix(in srgb, var(--qs-accent) 11%, transparent);
+  }
+  & .ip-record, & .ip-record .status { transition: background-color .16s ease }
+  & .pager { margin-top: 0 }
+}
+@keyframes ip-reveal { from { opacity: .25; transform: translateY(-3px) } to { opacity: 1; transform: none } }
+@media (max-width: 740px) {
+  .qs-admin .ip-admin {
+    gap: 12px;
+    & .ip-pair, & .ip-rule { grid-template-columns: minmax(0, 1fr) }
+    & .ip-block { padding-inline: 12px; padding-bottom: 12px }
+    & .ip-block > h2, & .ip-block > .ip-heading { margin-inline: -12px }
+    & .ip-record { flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px }
+    & .ip-record > .ip-inline { max-width: 100%; gap: 6px }
+    & .ip-record button { font-size: 13px; padding: 0 10px }
+    & .ip-scene { grid-template-columns: 1fr minmax(116px, 1.45fr); gap: 4px 8px; padding: 9px 10px }
+    & .ip-scene output { grid-column: 1 / -1 }
+    & .ip-scene output::before { content: "保存后使用 "; color: var(--qs-muted) }
+    & .ip-scene:first-child { display: none }
+    & .ip-scene:nth-child(2) { border-top: 0 }
+    & .ip-actions [role=alert] { max-height: 100px; overflow: auto }
+  }
+  .qs-admin .signin .qs-account input:not([type=checkbox]) { font-size: 16px }
+}
+@media (max-width: 570px) {
+  .qs-admin .ip-admin > .tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    width: 100%;
+    & button { padding-inline: 0; font-size: 12px; min-width: 0; min-height: 44px; justify-content: center }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-admin .ip-admin {
+    & .ip-service[open] .ip-pair { animation: none }
+    & .ip-service summary::before, & .ip-service summary strong, & .ip-record, & .ip-record .status { transition: none }
+  }
+}

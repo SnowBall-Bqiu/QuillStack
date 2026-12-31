@@ -1,6 +1,7 @@
 import type { Article } from './types';
 import { loadSiteDocument, loadSiteSettings } from './content-config';
 import { normalizeArticleRouteSegment } from './article-paths';
+import { publishedArticles } from './publication';
 
 type ArticleRouteIdentity = Pick<Article, 'id' | 'slug'>;
 type ArticleRouteSegmentOptions = {
@@ -52,7 +53,7 @@ export function buildArticleRouteSegments(
 export async function getPostsArticleRouteSegments(): Promise<string[]> {
   const [siteDoc, settings] = await Promise.all([loadSiteDocument(), loadSiteSettings()]);
 
-  return buildArticleRouteSegments(siteDoc.articles, {
+  return buildArticleRouteSegments(publishedArticles(siteDoc.articles), {
     includeSlugs: true,
     includeIds: settings.articleRoutes.postsId,
   });
@@ -61,7 +62,7 @@ export async function getPostsArticleRouteSegments(): Promise<string[]> {
 export async function getPostArticleRouteSegments(): Promise<string[]> {
   const [siteDoc, settings] = await Promise.all([loadSiteDocument(), loadSiteSettings()]);
 
-  return buildArticleRouteSegments(siteDoc.articles, {
+  return buildArticleRouteSegments(publishedArticles(siteDoc.articles), {
     includeSlugs: settings.articleRoutes.postSlug,
     includeIds: settings.articleRoutes.postId,
   });

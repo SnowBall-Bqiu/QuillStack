@@ -10,9 +10,12 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['PT Sans', 'sans-serif'],
-        headline: ['Space Grotesk', 'sans-serif'],
+        body: ['var(--reader-body, "PT Sans")', 'sans-serif'],
+        headline: ['var(--reader-title, "Space Grotesk")', 'sans-serif'],
         code: ['monospace'],
+      },
+      textColor: {
+        primary: { DEFAULT: 'hsl(var(--reader-ink))' },
       },
       colors: {
         background: 'hsl(var(--background))',

@@ -1,7 +1,9 @@
+import { readerIdentity } from '@/lib/reader-locale';
 import React from 'react';
 import { JsonLd } from './JsonLd';
 import type { SiteSettings } from '@/lib/types';
 import { getSiteUrl } from '@/lib/seo';
+import { isFooterImage } from '@/lib/footer';
 
 interface WebsiteSchemaProps {
   settings: SiteSettings;
@@ -13,12 +15,15 @@ interface WebsiteSchemaProps {
  */
 export function WebsiteSchema({ settings }: WebsiteSchemaProps) {
   const siteUrl = getSiteUrl(settings);
+  const identity = readerIdentity(settings);
+  const logo = settings.footer.logoIcon ?? '';
 
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: settings.siteTitle,
-    description: settings.siteDescription,
+    name: identity.title,
+    description: identity.description,
+    inLanguage: identity.language,
     url: siteUrl,
     potentialAction: {
       '@type': 'SearchAction',
@@ -30,10 +35,10 @@ export function WebsiteSchema({ settings }: WebsiteSchemaProps) {
     },
     publisher: {
       '@type': 'Organization',
-      name: settings.siteTitle,
+      name: identity.title,
       logo: {
         '@type': 'ImageObject',
-        url: settings.footer.logoIcon || settings.author.avatarUrl,
+        url: new URL(isFooterImage(logo) ? logo.trim() : settings.author.avatarUrl, siteUrl).href,
       },
     },
   };

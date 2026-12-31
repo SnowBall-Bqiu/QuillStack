@@ -1,0 +1,57 @@
+{
+  "$schema": "../manifest.schema.json",
+  "id": "example.timer",
+  "name": "阅读计时器",
+  "version": "1.0.0",
+  "publisher": "QuillStack 示例",
+  "apiVersion": "1.0",
+  "requires": {},
+  "entry": {
+    "declarative": true,
+    "browser": "timer.html"
+  },
+  "assets": [
+    "timer.html"
+  ],
+  "integrity": {
+    "timer.html": "sha256:c657445e57cda3d3d4ecc7f96a2fbf4c99cd20ad80bd225ab7108e3576211f70"
+  },
+  "contributes": [
+    {
+      "point": "site.frame",
+      "id": "timer",
+      "title": "阅读计时器",
+      "on": "post"
+    },
+    {
+      "point": "admin.menu",
+      "id": "menu",
+      "label": "计时器",
+      "page": "demo"
+    },
+    {
+      "point": "admin.page",
+      "id": "demo",
+      "title": "计时器演示",
+      "view": "frame"
+    }
+  ],
+  "permissions": [
+    "ui.public",
+    "ui.admin"
+  ],
+  "settingsSchema": {},
+  "dataVersion": 1,
+  "limits": {
+    "memoryMiB": 32,
+    "cpuMillisPerSecond": 100,
+    "timeoutMs": 500,
+    "concurrency": 1,
+    "queue": 8,
+    "storageKiB": 0
+  },
+  "failurePolicy": {
+    "onError": "skip",
+    "pauseAfter": 3
+  }
+}

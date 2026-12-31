@@ -8,6 +8,7 @@ import {
   getPostsArticleRouteSegments,
 } from './article-routes';
 import { loadSiteDocument, loadSiteSettings } from './content-config';
+import { publishedArticles } from './publication';
 
 test('generates route segments according to the configured aliases', async () => {
   const [siteDoc, settings, postsSegments, postSegments] = await Promise.all([
@@ -19,25 +20,23 @@ test('generates route segments according to the configured aliases', async () =>
 
   assert.deepEqual(
     postsSegments,
-    buildArticleRouteSegments(siteDoc.articles, {
+    buildArticleRouteSegments(publishedArticles(siteDoc.articles), {
       includeSlugs: true,
       includeIds: settings.articleRoutes.postsId,
     })
   );
   assert.deepEqual(
     postSegments,
-    buildArticleRouteSegments(siteDoc.articles, {
+    buildArticleRouteSegments(publishedArticles(siteDoc.articles), {
       includeSlugs: settings.articleRoutes.postSlug,
       includeIds: settings.articleRoutes.postId,
     })
   );
-  assert.deepEqual(settings.articleRoutes, {
-    postsId: false,
-    postSlug: false,
-    postId: false,
-  });
+});
+
+test('empty route sets use the temporary export sentinel', () => {
   assert.deepEqual(
-    ensureStaticArticleRouteSegments(postSegments),
+    ensureStaticArticleRouteSegments([]),
     [EMPTY_ARTICLE_ROUTE_SEGMENT]
   );
 });

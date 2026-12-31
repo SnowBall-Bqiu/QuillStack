@@ -1,0 +1,328 @@
+/* The editor shares workspace tokens and its existing two-pane breakpoint. */
+.qs-admin .editor {
+  --editor-inset: clamp(16px, 1.8vw, 28px);
+  --editor-body-height: clamp(340px, 100svh - 390px, 760px);
+  --editor-tools-height: 48px;
+  --editor-control: var(--qs-control-height);
+  min-width: 0;
+
+  & .editor-heading { gap: 10px 16px }
+  & .editor-name, & .editor-saving, & .editor-problem, & .editor-alert, & .editor-schedule,
+  & .editor-hint, & .revision h2, & .editor-quiet, & .editor-options summary > span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  & .editor-name { gap: 12px }
+  & .editor-name h1 { flex: none }
+  & .editor-name .editor-back { width: var(--editor-control); height: var(--editor-control); padding: 0 }
+  & .editor-name .editor-back:focus-visible { color: var(--qs-active) }
+  & .editor-saving { font-size: 12px; color: var(--qs-muted) }
+  & .editor-saving svg, & .editor-saving i { flex: none }
+  & .editor-saving svg { color: var(--qs-success) }
+  & .editor-saving[data-unsaved=true] svg { color: var(--qs-apricot) }
+  & .editor-saving i { width: 6px; height: 6px; border-radius: 50%; background: var(--qs-apricot) }
+  & .editor-saving .editor-spinner { color: var(--qs-active) }
+  & .editor-actions { gap: 8px }
+  & .editor-actions button { height: var(--editor-control); min-width: 104px }
+  & .editor-quiet {
+    min-height: var(--editor-control);
+    justify-content: center;
+    padding-inline: 12px;
+    border-radius: var(--qs-control-radius);
+    color: var(--qs-muted);
+    white-space: nowrap;
+  }
+  & .editor-alert { gap: 10px; padding-block: 6px }
+  & .editor-alert > span { flex: 1; min-width: 0 }
+  & .editor-alert:focus-visible { outline: 2px solid var(--qs-error); outline-offset: 2px }
+  & .editor-problem { margin-top: 5px; color: var(--qs-error); font-size: 12px }
+  & .editor-problem svg, & .editor-alert svg, & .editor-schedule svg { flex: none }
+  & .editor-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px }
+  & .editor-fields :is(input, textarea, select, summary) { scroll-margin-block: 80px }
+  & .editor-fields :is(input, select)[aria-invalid=true] { border-color: var(--qs-error) }
+  & .editor-fields:disabled .upload { opacity: .5; cursor: wait }
+
+  /* One writing surface, with the address directly beneath the title. */
+  & .editor-intro {
+    padding: 12px var(--editor-inset) 10px;
+    border-bottom: 1px solid var(--qs-hair);
+  }
+  & .editor-intro input:not(:focus) { text-overflow: ellipsis }
+  & .editor-intro input.title-input {
+    padding: 4px 0;
+    font-size: clamp(21px, 1.75vw, 27px);
+    font-weight: 650;
+    letter-spacing: -.02em;
+    line-height: 1.4;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  & .editor-intro input.title-input:focus-visible {
+    outline: none;
+    box-shadow: inset 0 -2px hsl(var(--ring));
+  }
+  & .editor-intro input.title-input[aria-invalid=true] { box-shadow: inset 0 -2px var(--qs-error) }
+  & .editor-intro .editor-path {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    gap: 0;
+    color: var(--qs-muted);
+    font: 400 13px/1.5 ui-monospace, Consolas, monospace;
+  }
+  & .editor-path svg { margin-right: 7px; flex: none }
+  & .editor-path:focus-within svg { color: var(--qs-active) }
+  & .editor-path input {
+    height: 30px;
+    flex: 1;
+    border-width: 0 0 1px;
+    border-color: transparent;
+    padding: 0;
+    border-radius: 0;
+    color: var(--qs-ink);
+    font: inherit;
+  }
+  & .editor-path input:focus-visible { outline: none; box-shadow: inset 0 -2px hsl(var(--ring)) }
+
+  /* Ten actions use one reserved row on desktop and exactly two on phones. */
+  & .editor-document :is(.write, .preview) { min-width: 0 }
+  & .editor-document .format {
+    min-height: var(--editor-tools-height);
+    height: var(--editor-tools-height);
+    background: color-mix(in srgb, var(--qs-panel) 74%, var(--qs-paper));
+    color: var(--qs-muted);
+  }
+  & .write .format {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, var(--editor-control)));
+    align-content: center;
+    align-items: center;
+    gap: 2px;
+    padding-inline: 8px;
+  }
+  & .write .format :is(.icon, .upload) {
+    width: 100%;
+    height: var(--editor-control);
+    min-width: 0;
+    padding: 0;
+    color: inherit;
+    border-radius: var(--qs-small-radius);
+  }
+  & .write .format .upload input { height: 100% }
+  & .write .format :is([aria-expanded=true], :focus-visible, .upload:focus-within) {
+    color: var(--qs-active);
+    background: var(--qs-selected);
+  }
+  & .preview .format { padding-inline: var(--editor-inset); gap: 7px; font-weight: 550 }
+  & .editor-document .write textarea, & .editor-document .render {
+    height: var(--editor-body-height);
+    padding: 18px var(--editor-inset);
+    outline-offset: -2px;
+    scrollbar-gutter: stable;
+  }
+  & .editor-document .write textarea {
+    background: var(--qs-paper);
+    line-height: 1.85;
+    tab-size: 4;
+    caret-color: var(--qs-active);
+  }
+  & .editor-document .render { background: color-mix(in srgb, var(--qs-panel) 15%, var(--qs-paper)) }
+  & .split[data-sync=true] .render { overflow-anchor: none }
+  & .editor-document .render:focus-visible { outline: 2px solid hsl(var(--ring)) }
+  & .editor-document .reader-prose > .article-code:first-child { margin-top: 1.5em }
+  & .editor-preview-empty {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    height: 100%;
+    gap: 10px;
+    color: var(--qs-muted);
+    text-align: center;
+  }
+  & .editor-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    min-height: 40px;
+    padding: 0 var(--editor-inset);
+    border-top: 1px solid var(--qs-hair);
+    color: var(--qs-muted);
+    font-size: 12px;
+  }
+  & .editor-hint { gap: 4px; margin-right: auto }
+  & .editor-hint kbd {
+    padding: 0 5px;
+    border: 1px solid var(--qs-hair);
+    border-radius: 4px;
+    font: 11px/17px ui-monospace, Consolas, monospace;
+  }
+  & .editor-hint kbd:last-child { margin-right: 4px }
+  & .editor-foot .editor-sync {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0;
+    font-size: inherit;
+    border-radius: var(--qs-small-radius);
+    white-space: nowrap;
+    &:hover, &[aria-checked=true] { color: var(--qs-active) }
+    & > span {
+      display: flex;
+      align-items: center;
+      width: 30px;
+      height: 17px;
+      padding: 3px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--qs-muted) 72%, var(--qs-paper));
+    }
+    & > span::after {
+      content: '';
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--qs-paper);
+    }
+    &[aria-checked=true] > span { background: var(--qs-accent) }
+    &[aria-checked=true] > span::after { transform: translateX(13px); background: var(--qs-on-accent) }
+  }
+  & .editor-metrics { border-left: 1px solid var(--qs-hair); padding-left: 14px; text-align: right }
+
+  & .editor-publish { padding: 18px var(--editor-inset) 20px }
+  & .editor-properties {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.35fr) minmax(236px, 1fr);
+    align-items: start;
+    gap: 14px;
+  }
+  & .editor-date:only-child { grid-column: 1 / -1; max-width: 340px }
+  & .editor-date, & .editor-date input { min-width: 0; max-width: 100% }
+  & .editor-schedule, & .revision-warning { color: var(--qs-apricot); margin-top: 12px }
+  & .editor-options details { margin: 0; border-top: 1px solid var(--qs-hair) }
+  & .editor-options summary {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 50px;
+    padding: 10px var(--editor-inset);
+    list-style: none;
+    color: var(--qs-ink);
+    outline-offset: -3px;
+  }
+  & .editor-options summary::-webkit-details-marker { display: none }
+  & .editor-options summary small {
+    font-weight: 400;
+    text-align: right;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  & .editor-options summary svg { flex: none; color: var(--qs-muted) }
+  & .editor-options summary > svg { grid-column: 3; transition: transform .16s var(--qs-motion) }
+  & .editor-options details[open] summary > svg { transform: rotate(180deg) }
+  & .editor-options details[open] summary > span svg { color: var(--qs-active) }
+  & .editor-more, & .editor-rules { padding: 4px var(--editor-inset) 20px }
+  & .editor-rules > div { margin-block: 0 }
+  & .editor-more { display: grid; gap: 14px }
+  & .editor-more textarea { resize: vertical; min-height: 5em; line-height: 1.7 }
+  & .editor-cover { display: grid; align-items: end; grid-template-columns: minmax(0,1fr) auto; gap: 10px }
+  & .editor-cover .upload { height: var(--editor-control); padding-inline: 12px }
+  & .editor-cover .upload input { height: 100% }
+  & .editor-more .toggles { gap: 22px }
+  & .editor-more .toggles label { cursor: pointer; min-height: var(--editor-control) }
+
+  & .revision { padding: 16px var(--editor-inset); margin-bottom: 16px }
+  & .revision .revision-line { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between }
+  & .revision-line h2 svg { color: var(--qs-active) }
+  & .revision-line time { display: block; margin-top: 2px }
+  & .revision .tools { flex-wrap: wrap }
+  & .revision .tools button { margin: 0 }
+  & .revision details { margin: 10px 0 0 }
+  & .revision details summary { padding-bottom: 0 }
+  & .revision .diff { margin-top: 12px }
+  & .revision .diff h3 { font-size: 12px; margin-bottom: 4px; font-weight: 550; color: var(--qs-muted) }
+  & .revision .diff pre { border-radius: var(--qs-small-radius) }
+  & .revision .diff pre:focus-visible { outline: 2px solid hsl(var(--ring)) }
+  & .editor-document .media-picker { padding: 16px var(--editor-inset); border-bottom: 1px solid var(--qs-hair) }
+  & .editor-document .editor-close-media { float: right; height: var(--editor-control); width: var(--editor-control); margin-left: 8px }
+  & .destructive { flex-wrap: wrap; gap: 8px; margin-top: 16px }
+}
+
+@media (min-width: 651px) and (min-height: 540px) {
+  .qs-admin .editor .editor-heading {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding-block: 10px;
+    margin-block: -10px 6px;
+    background: var(--qs-desk);
+  }
+}
+@media (max-width: 960px) {
+  .qs-admin .editor {
+    --editor-control: 44px;
+    --editor-tools-height: 52px;
+    --editor-body-height: clamp(320px, 100svh - 412px, 640px);
+    & .split .mobile-tabs { justify-content: stretch; gap: 4px; padding: 4px 8px }
+    & .split .mobile-tabs button { min-height: 44px; flex: 1; justify-content: center }
+    & .write .format { grid-template-columns: repeat(12, minmax(0, 44px)); justify-content: center }
+    & .editor-document .render { height: calc(var(--editor-body-height) + var(--editor-tools-height)) }
+    & .editor-intro .editor-path input { height: 44px }
+    & .editor-fields :is(input:not([type=checkbox],[type=radio],[type=file]), select, textarea) { font-size: 16px }
+    & .editor-fields .editor-intro input.title-input { font-size: 21px }
+    & .editor-options :is(input:not([type=checkbox],[type=radio],[type=file]), select) { height: 44px }
+    & .editor-hint { display: none }
+    & .editor-foot .editor-sync { min-height: 44px }
+    & .editor-metrics { margin-left: auto; border: none; padding: 0 }
+    & .editor-properties { grid-template-columns: repeat(2,minmax(0,1fr)) }
+    & .editor-date { grid-column: 1 / -1 }
+    & .editor-name .editor-saving { white-space: nowrap }
+  }
+}
+@media (max-width: 650px) {
+  .qs-admin .editor {
+    --editor-inset: 14px;
+    --editor-body-height: clamp(280px, 100svh - 468px, 560px);
+    & .editor-name, & .editor-actions { width: 100% }
+    & .editor-name { gap: 8px }
+    & .editor-name .editor-saving { margin-left: auto }
+    & .editor-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+    & .editor-actions button { min-width: 0 }
+    & .editor-intro { padding-block: 9px 4px }
+    & .editor-intro input.title-input { min-height: 44px }
+    & .editor-fields { gap: 12px }
+    & .editor-properties { grid-template-columns: minmax(0,1fr) }
+    & .editor-properties .editor-date { max-width: none }
+    & .editor-options summary { gap: 6px; font-size: 13px }
+    & .editor-cover .upload { padding-inline: 8px }
+    & .editor-document .write textarea, & .editor-document .render { padding: 14px var(--editor-inset) }
+  }
+}
+@media (max-width: 510px) {
+  .qs-admin .editor {
+    --editor-tools-height: 96px;
+    & .write .format { grid-template-columns: repeat(6,minmax(0,1fr)); padding-inline: 6px }
+    & .editor-rules .grid { grid-template-columns: minmax(0,1fr) }
+    & .editor-rules .grid label { grid-column: auto }
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .qs-admin .editor {
+    & .editor-quiet:not(:disabled):hover { color: var(--qs-error); background: color-mix(in srgb, var(--qs-error) 8%, transparent) }
+    & .write .format :is(button:not(:disabled), .upload):hover { color: var(--qs-active); background: var(--qs-selected) }
+    & .editor-options summary:hover { background: var(--qs-panel) }
+  }
+}
+@keyframes editor-spin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: no-preference) {
+  .qs-admin .editor-sync > span { transition: background-color var(--qs-fast) }
+  .qs-admin .editor-sync > span::after { transition: transform var(--qs-fast) var(--qs-motion), background-color var(--qs-fast) }
+  .qs-admin .editor .editor-spinner { animation: editor-spin .85s linear infinite }
+  .qs-admin .editor .editor-saving > svg:not(.editor-spinner) { animation: qs-fade .16s ease-out }
+}

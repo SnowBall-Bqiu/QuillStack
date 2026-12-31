@@ -1,8 +1,10 @@
+import { articleLocale, effectiveModified, readerIdentity } from '@/lib/reader-locale';
 import React from 'react';
 import { JsonLd } from './JsonLd';
 import type { Article, SiteSettings } from '@/lib/types';
 import { buildCanonicalArticlePath } from '@/lib/article-paths';
 import { getSiteUrl, buildUrl } from '@/lib/seo';
+import { isFooterImage } from '@/lib/footer';
 
 interface ArticleSchemaProps {
   article: Article;
@@ -14,9 +16,11 @@ interface ArticleSchemaProps {
  * 为搜索引擎提供文章的详细信息，支持富媒体搜索结果
  */
 export function ArticleSchema({ article, settings }: ArticleSchemaProps) {
+  const identity = readerIdentity(settings, articleLocale(settings.i18n, article.slug));
   const siteUrl = getSiteUrl(settings);
   const articleUrl = buildUrl(siteUrl, buildCanonicalArticlePath(article.slug));
-  const imageUrl = article.imageUrl || settings.seo?.fallbackOgImage || `${siteUrl}/og/default.jpg`;
+  const imageUrl = new URL(article.imageUrl || settings.seo?.fallbackOgImage || '/og/default.jpg', siteUrl).href;
+  const logo = settings.footer.logoIcon ?? '';
 
   const schema = {
     '@context': 'https://schema.org',
@@ -26,25 +30,26 @@ export function ArticleSchema({ article, settings }: ArticleSchemaProps) {
     image: {
       '@type': 'ImageObject',
       url: imageUrl,
-      width: 1200,
-      height: 630,
+      ...(article.imageUrl && article.imageWidth && article.imageHeight
+        ? { width: article.imageWidth, height: article.imageHeight } : {}),
     },
     datePublished: article.publishedAt,
-    dateModified: article.publishedAt,
+    dateModified: effectiveModified(article),
+    inLanguage: identity.language,
     author: {
       '@type': 'Person',
-      name: settings.author.name,
+      name: identity.author,
       image: {
         '@type': 'ImageObject',
-        url: settings.author.avatarUrl,
+        url: new URL(settings.author.avatarUrl, siteUrl).href,
       },
     },
     publisher: {
       '@type': 'Organization',
-      name: settings.siteTitle,
+      name: identity.title,
       logo: {
         '@type': 'ImageObject',
-        url: settings.footer.logoIcon || settings.author.avatarUrl,
+        url: new URL(isFooterImage(logo) ? logo.trim() : settings.author.avatarUrl, siteUrl).href,
       },
     },
     mainEntityOfPage: {
@@ -55,7 +60,7 @@ export function ArticleSchema({ article, settings }: ArticleSchemaProps) {
     ...(article.category && {
       articleSection: article.category.name,
     }),
-    keywords: settings.seo?.keywords?.join(', '),
+    keywords: [...new Set([...article.tags, ...(settings.seo?.keywords ?? [])])].join(', '),
   };
 
   return <JsonLd data={schema} />;

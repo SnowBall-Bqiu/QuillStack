@@ -1,4 +1,5 @@
 import { marked, type TokenizerExtension, type RendererExtension, type Tokens } from 'marked';
+import { iconSvgs } from './admonition-icons';
 
 export type AdmonitionType = 'info' | 'warning' | 'tip' | 'danger' | 'note';
 
@@ -46,20 +47,11 @@ const admonitionConfig = {
   },
 };
 
-// Lucide icons SVG paths
-const iconSvgs = {
-  info: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
-  warning: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
-  tip: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2 1.5-3.5A6 6 0 0 0 6 8c0 1 .5 2 1.5 3.5.8.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>',
-  danger: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M12 2a10 10 0 0 1 10 10c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2z"/><path d="m4.93 4.93 14.14 14.14"/></svg>',
-  note: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>',
-};
-
 // Admonition 语法正则匹配
 // 匹配格式: > [!TYPE]
 // > content line 1
 // > content line 2
-const ADMONITION_REGEX = /^> \[!(INFO|WARNING|TIP|DANGER|NOTE)\]\s*\n(?:>.*\n?)+/im;
+const ADMONITION_REGEX = /^> \[!(INFO|WARNING|TIP|DANGER|NOTE)\]\s*\n(?:>.*\n?)+/i;
 
 interface AdmonitionToken extends Tokens.Generic {
   type: 'admonition';
@@ -72,22 +64,8 @@ interface AdmonitionToken extends Tokens.Generic {
  * 提取 Admonition 内容（去除每行的 > 前缀）
  */
 function extractAdmonitionContent(rawText: string): string {
-  const lines = rawText.split('\n');
-  const contentLines: string[] = [];
-
-  for (const line of lines) {
-    // 匹配以 > 开头的行
-    const match = line.match(/^>(.*)$/);
-    if (match) {
-      const content = match[1].trim();
-      // 跳过类型声明行（如 [!INFO]）
-      if (!content.startsWith('[!')) {
-        contentLines.push(content);
-      }
-    }
-  }
-
-  return contentLines.join('\n').trim();
+  // Only strip the quote marker. Preserve list and code indentation.
+  return rawText.split('\n').slice(1).map(line => line.replace(/^> ?/, '')).join('\n').trimEnd();
 }
 
 /**
@@ -98,7 +76,7 @@ const admonitionTokenizer: TokenizerExtension = {
   name: 'admonition',
   level: 'block',
   start(src: string) {
-    const match = src.match(/^> \[!/);
+    const match = src.match(/^> \[!/m);
     return match ? match.index : -1;
   },
   tokenizer(this, src: string): AdmonitionToken | undefined {
@@ -130,14 +108,13 @@ const admonitionRenderer: RendererExtension = {
       const admonitionToken = token as AdmonitionToken;
       const { admonitionType, content } = admonitionToken;
 
-      // 递归解析内容中的 Markdown
-      const parsedContent = marked.parse(content, {
-        gfm: true,
-        breaks: true,
-      }) as string;
-
-      // 移除外层的 <p> 标签（如果内容只有一段）
-      const cleanContent = parsedContent.replace(/^<p>([\s\S]*?)<\/p>\s*$/, '$1');
+      // Use this document's renderer so headings, video, pictures and code
+      // behave the same inside and outside callouts.
+      const blocks = marked.lexer(content, { ...this.parser.options, gfm: true, breaks: true });
+      const first = blocks[0];
+      const cleanContent = blocks.length === 1 && first?.type === 'paragraph' && first.tokens
+        ? this.parser.parseInline(first.tokens)
+        : this.parser.parse(blocks);
 
       return generateAdmonitionHtml(admonitionType, cleanContent);
     }
@@ -164,7 +141,7 @@ export function generateAdmonitionHtml(type: AdmonitionType, content: string): s
   return `
     <div class="admonition my-6 rounded-lg border border-l-4 p-4 ${config.bgColor} ${config.borderColor} ${config.borderLeftColor}" data-admonition-type="${type}">
       <div class="flex items-start gap-3">
-        <div class="flex-shrink-0 mt-0.5 ${config.iconColor}">
+        <div class="flex-shrink-0 mt-0.5 ${config.iconColor}" data-admonition-icon="${type}" aria-hidden="true">
           ${iconSvg}
         </div>
         <div class="flex-1 min-w-0">
@@ -185,13 +162,8 @@ export function generateAdmonitionHtml(type: AdmonitionType, content: string): s
  * 用于处理多行 Admonition 内容
  */
 export function preprocessAdmonitions(content: string): string {
-  // 匹配整个 Admonition 块（包括多行）
-  const regex = /^(> \[!(INFO|WARNING|TIP|DANGER|NOTE)\]\s*\n)((?:>.*\n?)+)/gim;
-
-  return content.replace(regex, (match, header, type, body) => {
-    // 保持原始格式，让 tokenizer 来处理
-    return match;
-  });
+  // 保留原文，让 tokenizer 处理整段引用。
+  return content;
 }
 
 export { admonitionTokenizer, admonitionRenderer };

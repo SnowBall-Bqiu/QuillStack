@@ -1,0 +1,41 @@
+[package]
+name = "quillstack-cms"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+libc = "0.2"
+wasmi = { version = "0.46", default-features = false, features = ["std"] }
+argon2 = "0.5"
+hmac = "0.12"
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls-tls"] }
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+rusty-s3 = { version = "0.10", default-features = false, features = ["rustcrypto"] }
+axum = "0.8"
+http-body-util = "0.1"
+quick-xml = { version = "0.38", features = ["escape-html"] }
+chrono = "0.4"
+percent-encoding = "2"
+redis = { version = "0.32", default-features = false, features = ["tokio-comp"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml_ng = "0.10"
+sha2 = "0.10"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "any", "sqlite", "mysql"] }
+subtle = "2"
+tokio = { version = "1", features = ["fs", "macros", "rt-multi-thread", "net", "signal", "sync", "time", "process", "io-util"] }
+unicode-normalization = "0.1"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+zip = { version = "4", default-features = false, features = ["deflate"] }
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+
+[dev-dependencies]
+wat = "1"
+tower = { version = "0.5", features = ["util"] }
+tempfile = "3"

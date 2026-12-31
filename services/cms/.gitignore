@@ -1,0 +1,7 @@
+/target/
+/data/
+/.env
+/*.db*
+/*.sqlite*
+/.cargo-local/
+/.tmp*/

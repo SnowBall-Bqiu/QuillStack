@@ -1,0 +1,189 @@
+.qs-admin .workspace {
+  & > aside {
+    width:var(--qs-rail-width);height:100dvh;position:fixed;inset:0 auto 0 0;z-index:10;
+    background:var(--qs-rail);border-right:1px solid var(--qs-hair);padding:0 10px;
+    display:flex;flex-direction:column;
+  }
+  & > aside > nav {min-height:0;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:4px;margin:0 -4px 10px}
+  & aside nav button, & .site-name {
+    display:flex;align-items:center;gap:11px;min-width:0;min-height:38px;padding:6px 12px;
+    border-radius:var(--qs-control-radius);color:color-mix(in srgb,var(--qs-muted) 74%,var(--qs-ink));
+    text-align:left;font-size:14px;
+  }
+  & .site-name {
+    background:var(--qs-desk);border:1px solid var(--qs-hair);height:42px;
+    color:var(--qs-ink);font-size:13px;box-shadow:var(--qs-shadow);
+  }
+  & .site-name span {flex:1;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+  & .site-name svg {color:var(--qs-muted);transition:color var(--qs-fast),transform var(--qs-panel-time) var(--qs-motion)}
+  & aside .nav-heading {padding:18px 12px 5px;font-size:12px;font-weight:550;color:var(--qs-muted)}
+  & aside nav button {transition:background-color 70ms linear,color 70ms linear}
+  & aside nav button svg {color:var(--qs-muted)}
+  & aside nav button:hover, & .site-name:hover, & .jump-trigger:hover {background:var(--qs-hover);color:var(--qs-ink)}
+  & aside nav button[aria-current] {background:var(--qs-selected);color:var(--qs-active);font-weight:600;transition:none}
+  & aside nav button:not(:disabled):active {
+    background:color-mix(in srgb,var(--qs-active) 14%,var(--qs-selected));
+    color:var(--qs-active);transform:none;transition:none;
+  }
+  & aside nav button:is(:hover,:active,[aria-current]) svg {color:inherit}
+  & .profile {margin-top:auto;gap:10px;padding:14px 8px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--qs-hair)}
+  & .profile>span {width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--qs-selected);color:var(--qs-active);flex:none}
+  & .profile>div {font-size:13px;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  & .desk {margin-left:var(--qs-rail-width);min-height:100dvh;background:var(--qs-desk)}
+  & .bar {
+    height:52px;padding:0 var(--qs-gutter);gap:14px;background:var(--qs-rail);
+    border-bottom:1px solid var(--qs-hair);
+  }
+  & .bar-tools {margin-left:auto;gap:12px}
+  & .bar a {gap:5px;font-size:13px;white-space:nowrap;color:var(--qs-muted)}
+  & .bar a:hover {color:var(--qs-active)}
+  & .bar a svg {transition:transform var(--qs-panel-time) var(--qs-motion)}
+  & .bar .brand {display:none}
+  & .jump-trigger {
+    display:flex;align-items:center;gap:9px;min-height:34px;padding:0 8px;
+    color:var(--qs-muted);border-radius:var(--qs-small-radius);font-size:13px;
+  }
+  & .jump-trigger[aria-expanded=true] {opacity:0}
+  & .rail-toggle {position:relative}
+  & .rail-toggle::after {content:"";position:absolute;right:-8px;width:1px;height:17px;background:var(--qs-hair)}
+  & .jump-trigger kbd {
+    border:1px solid var(--qs-hair);border-radius:5px;font:500 11px/1.6 system-ui,sans-serif;
+    padding-inline:5px;background:var(--qs-desk);
+  }
+  & .mobile-btn, & .veil {display:none}
+}
+.qs-admin .quick-jump {
+  --jump-width:min(480px,100vw - 28px);
+  --jump-row:44px;
+  --jump-limit:clamp(var(--jump-row),var(--jump-rows) * var(--jump-row) + 12px,100dvh - 144px);
+  --jump-footer:44px;
+  position:fixed;inset:0;margin:auto;padding:0;width:var(--jump-width);overflow:clip;
+  max-width:none;max-height:calc(100dvh - 28px);color:var(--qs-ink);background:var(--qs-paper);
+  border:1px solid var(--qs-hair);border-radius:var(--radius);box-shadow:0 20px 60px #0003;
+  /* Keep the input in place while the filtered list shrinks below it. */
+  &[data-searching] {
+    margin-top:max(14px,(100dvh - var(--jump-limit) - var(--qs-control-height) - 19px - var(--jump-footer)) / 2);
+  }
+  & > div {width:calc(var(--jump-width) - 2px)}
+  &::backdrop {background:var(--qs-overlay);backdrop-filter:blur(3px)}
+  & header, & footer, & footer span, & [role=option] {display:flex;align-items:center;gap:10px}
+  & header {color:var(--qs-muted);border-bottom:1px solid var(--qs-hair);padding:8px 10px 8px 18px}
+  & header > svg {flex:none;transform-origin:top left}
+  & header input[role=combobox] {border:none;outline:none;background:none;font-size:16px;padding:0}
+  & header:focus-within {border-color:var(--qs-highlight)}
+  & .jump-body {max-height:var(--jump-limit);overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:6px}
+  & [role=listbox]:not(:empty) {padding:6px}
+  & [role=option] {min-height:var(--jump-row);width:100%;padding:0 12px;border-radius:var(--qs-small-radius)}
+  & [role=option]:hover {background:var(--qs-hover)}
+  & [role=option][aria-selected=true] {background:var(--qs-selected);color:var(--qs-active)}
+  & [role=option] > small {margin-left:auto}
+  & .jump-field {min-width:0;text-align:left;line-height:1.45;padding:7px 0;font-weight:550}
+  & .jump-field small {margin-top:2px;font-weight:400}
+  & p {text-align:center;padding:24px 12px 36px;color:var(--qs-muted)}
+  & footer {height:var(--jump-footer);gap:16px;font-size:12px;color:var(--qs-muted);border-top:1px solid var(--qs-hair);padding:12px 18px}
+  & footer span {gap:5px}
+}
+@media(width > 960px) {
+  .qs-admin .workspace {
+    --rail-bottom:max(14px,env(safe-area-inset-bottom));
+    & aside :is(.brand,nav button,.site-name,.nav-heading,.qs-plugin-links small) {overflow:hidden;white-space:nowrap}
+    & aside svg {flex:none}
+    & .qs-plugin-links {grid-template-columns:minmax(0,1fr)}
+    & .qs-plugin-links small {max-height:24px}
+    & aside .nav-heading {
+      position:relative;display:flex;align-items:flex-end;height:42px;padding:0 12px 5px;
+    }
+    & aside .nav-heading::after {
+      content:"";position:absolute;inset:50% 8px auto;height:1px;background:var(--qs-hair);opacity:0;
+    }
+    /* The account and sign-out control share a row until the rail narrows. */
+    & .profile {position:relative;flex:none;padding:14px 6px var(--rail-bottom)}
+    & .profile>div {margin-right:calc(var(--qs-control-height) + 8px)}
+    & .profile button {position:absolute;bottom:var(--rail-bottom);right:calc((47px - var(--qs-control-height)) / 2)}
+  }
+  .qs-admin .workspace[data-compact] {
+    --qs-rail-width:68px;
+    & aside :is(.brand span,.site-name span,.site-name svg:last-child,nav button span,.profile>div,.qs-plugin-links small) {
+      opacity:0;visibility:hidden;
+    }
+    & aside :is(.brand,nav button) > svg:first-child {translate:3px 0}
+    & .site-name svg:first-child {translate:2px 0}
+    & aside .nav-heading {height:19px;color:transparent}
+    & aside .nav-heading::after {opacity:1}
+    & .qs-plugin-links small {max-height:0;padding-bottom:0}
+    & .profile {padding-bottom:calc(var(--rail-bottom) + var(--qs-control-height) + 8px)}
+  }
+}
+@media(width > 960px) and (prefers-reduced-motion:no-preference) {
+  .qs-admin .workspace {
+    --rail-slide:240ms cubic-bezier(.22,.75,.25,1);
+    --rail-fade:110ms ease-out 80ms;
+    &[data-compact] {--rail-fade:75ms ease-out}
+    & > aside {transition:width var(--rail-slide)}
+    & .desk {transition:margin-left var(--rail-slide)}
+    & aside :is(.brand span,.site-name span,nav button span,.profile>div) {
+      transition:opacity var(--rail-fade),visibility var(--rail-fade);
+    }
+    & aside :is(.brand,nav button,.site-name) > svg:first-child {transition:translate var(--rail-slide)}
+    & .site-name svg:last-child {
+      transition:opacity var(--rail-fade),visibility var(--rail-fade),transform var(--qs-panel-time) var(--qs-motion);
+    }
+    & aside .nav-heading {transition:height var(--rail-slide),color var(--rail-fade)}
+    & aside .nav-heading::after {transition:opacity 100ms ease-out}
+    & .qs-plugin-links small {
+      transition:max-height var(--rail-slide),padding-bottom var(--rail-slide),opacity var(--rail-fade),visibility var(--rail-fade);
+    }
+    & .profile {transition:padding-bottom var(--rail-slide)}
+  }
+}
+@media(max-width:960px) {
+  body:has(.qs-admin .workspace>aside.open) {overflow:hidden}
+  .qs-admin .workspace {
+    & > aside {display:none;width:min(296px,90vw);padding-inline:12px}
+    & > aside.open {display:flex}
+    & .desk {margin-left:0}
+    & .mobile-btn {display:inline-flex}
+    & .bar .brand {display:flex;font-size:15px;gap:6px;padding:0;height:auto}
+    & .bar .brand svg {width:18px}
+    & .rail-toggle, & .jump-trigger :is(span,kbd) {display:none}
+    & .bar {gap:3px;padding-inline:6px}
+    & .bar-tools {gap:2px;margin-left:0}
+    & .jump-trigger {margin-left:auto}
+    & .bar :is(button,a) {min-width:44px;min-height:44px;justify-content:center}
+    & .close {position:absolute;top:5px;right:10px;width:44px;height:44px}
+    & .veil {display:block;position:fixed;inset:0;z-index:9;background:var(--qs-overlay)}
+    & button.veil:active {transform:none}
+    & aside nav button {min-height:44px}
+  }
+}
+@media(max-width:540px) {
+  .qs-admin .quick-jump {--jump-footer:0px}
+  .qs-admin .workspace .bar a span, .qs-admin .quick-jump footer {display:none}
+}
+@media(max-width:350px) {
+  .qs-admin .workspace .bar .brand svg {display:none}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .qs-admin .quick-jump[open] {
+    &::backdrop {transition:opacity 200ms ease-out}
+    & header :is(input,button) {transition:opacity 125ms 35ms ease-out}
+    & .jump-body, & footer {transition:opacity 160ms 105ms ease-out}
+    &[data-closing]::backdrop {opacity:0;transition:opacity 220ms ease-in}
+    &[data-closing] :is(header input,header button,.jump-body,footer) {
+      opacity:0;pointer-events:none;transition:opacity 85ms ease-out;
+    }
+  }
+  @starting-style {
+    .qs-admin .quick-jump[open]::backdrop,
+    .qs-admin .quick-jump[open] :is(header input,header button,.jump-body,footer) {opacity:0}
+  }
+  .qs-admin .workspace {
+    & aside.open {animation:qs-menu var(--qs-panel-time) var(--qs-motion)}
+    & .veil {animation:qs-fade var(--qs-fast) ease-out}
+  }
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .qs-admin .workspace {
+    & .bar a:hover svg, & .site-name:hover svg:last-child {transform:translate(1px,-1px)}
+  }
+}

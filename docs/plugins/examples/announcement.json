@@ -1,0 +1,42 @@
+{
+  "$schema": "../manifest.schema.json",
+  "id": "example.announcement",
+  "name": "公告弹窗",
+  "version": "1.0.0",
+  "publisher": "QuillStack 示例",
+  "apiVersion": "1.0",
+  "requires": {},
+  "entry": {
+    "declarative": true
+  },
+  "assets": [],
+  "integrity": {},
+  "contributes": [
+    {
+      "point": "site.dialog",
+      "id": "welcome",
+      "title": "站点公告",
+      "content": "旧文章已按年月整理，可在归档页面查找。",
+      "on": "home",
+      "frequency": "session",
+      "dismissible": true
+    }
+  ],
+  "permissions": [
+    "ui.public"
+  ],
+  "settingsSchema": {},
+  "dataVersion": 1,
+  "limits": {
+    "memoryMiB": 32,
+    "cpuMillisPerSecond": 100,
+    "timeoutMs": 500,
+    "concurrency": 1,
+    "queue": 8,
+    "storageKiB": 0
+  },
+  "failurePolicy": {
+    "onError": "skip",
+    "pauseAfter": 3
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../manifest.schema.json",
+  "id": "example.tools",
+  "name": "后台计数工具",
+  "version": "1.0.0",
+  "publisher": "QuillStack 示例",
+  "apiVersion": "1.0",
+  "requires": {},
+  "entry": {
+    "declarative": true,
+    "server": "worker.wasm"
+  },
+  "assets": [
+    "worker.wasm"
+  ],
+  "integrity": {
+    "worker.wasm": "sha256:4c5a0ea106450d81f831ad03b5820576a866b8b6517aeabbc02133ebfb6dcba7"
+  },
+  "contributes": [
+    {
+      "point": "admin.menu",
+      "id": "menu",
+      "label": "计数工具",
+      "page": "tool"
+    },
+    {
+      "point": "admin.page",
+      "id": "tool",
+      "title": "运行一次并更新计数",
+      "view": "action"
+    }
+  ],
+  "permissions": [
+    "ui.admin",
+    "storage.read",
+    "storage.write"
+  ],
+  "settingsSchema": {},
+  "dataVersion": 1,
+  "limits": {
+    "memoryMiB": 32,
+    "cpuMillisPerSecond": 100,
+    "timeoutMs": 500,
+    "concurrency": 1,
+    "queue": 8,
+    "storageKiB": 8
+  },
+  "failurePolicy": {
+    "onError": "skip",
+    "pauseAfter": 3
+  }
+}

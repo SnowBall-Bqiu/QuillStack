@@ -54,6 +54,11 @@ export function resolveArticleContentPath(
   }
 
   const portablePath = path.posix.normalize(portableValue);
+  // The about page reads this file independently of article visibility.
+  // A legacy "about.md" still resolves under content/posts and is safe to use.
+  if (portablePath.toLowerCase() === 'content/about.md') {
+    throw new Error('文章 contentPath 不能使用关于页专属文件 content/about.md');
+  }
   const extension = path.posix.extname(portablePath).toLowerCase();
 
   if (extension !== '.md' && extension !== '.markdown') {

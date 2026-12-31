@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { z } from 'zod';
 import {
-  loadFriendLinks,
   loadSiteDocument,
   loadSiteDocumentSync,
   loadSiteSettings,
@@ -11,15 +8,68 @@ import {
   parseConfigSource,
   readConfigSync,
 } from './content-config';
-import { siteDocSchema, siteSettingsSchema } from './types';
+import { friendLinkSettingsSchema, seoSettingsSchema, siteDocSchema, siteSettingsSchema } from './types';
 
-test('loads all YAML content configs with stable scalar types', async () => {
-  const [settings, siteDoc, friends] = await Promise.all([
-    loadSiteSettings(),
-    loadSiteDocument(),
-    loadFriendLinks(),
-  ]);
+// Keep regression fixtures independent of a blog owner's personal content.
+const settingsYaml = `
+siteTitle: 示例站点
+siteDescription: 站点描述
+header:
+  title: 示例
+  bio: 文字
+  heroImageUrl: "/header.jpg"
+  heroImageHint: 封面
+  avatarUrl: /avatar.png
+  avatarHint: 作者
+author: { name: 示例, avatarUrl: /avatar.png, avatarHint: 头像 }
+navigation: [{ id: "1", label: 首页, href: / }]
+categories: [{ id: tech, name: 技术, color: "#3b82f6" }]
+pagination: { postsPerPage: 10 }
+theme: { bodyFont: Sans, headlineFont: Sans }
+footer:
+  text: 示例
+  brandName: 示例
+  brandDescription: 站点
+  madeIn: 示例
+  socialLinks: []
+  linkSections: []
+  legalLinks: []
+seo: { siteUrl: "https://example.com/", fallbackOgImage: /fallback.jpg, twitterHandle: "@demo" }
+`;
+const documentYaml = `
+articles:
+  - id: "1"
+    slug: "quillstack-blog-info"
+    title: 第一篇
+    contentPath: "getting-started.md"
+    publishedAt: "2024-08-02T12:00:00.000Z"
+    excerpt: 示例
+  - id: "2"
+    slug: "admonitions-demo"
+    title: 第二篇
+    contentPath: "content/doc/中文文档.md"
+    publishedAt: "2024-08-02T12:00:00+08:00"
+    excerpt: 示例
+`;
+const friendsYaml = `
+description: 友链
+applyInfo:
+  title: 申请
+  description: 申请规则
+  email: test@example.com
+  agreement: |-
+    ★ 君子协议：
+    - 换行测试
+    - 换行测试
+    - 换行测试
+links: []
+`;
 
+test('loads all YAML content configs with stable scalar types', () => {
+  const settings = parseConfigSource('settings.yaml', settingsYaml, siteSettingsSchema);
+  const siteDoc = parseConfigSource('sitedoc.yaml', documentYaml, siteDocSchema);
+  const friends = parseConfigSource('friends.yaml', friendsYaml, friendLinkSettingsSchema);
+  assert.equal(settings.seo?.siteUrl, 'https://example.com');
   assert.equal(settings.navigation[0].id, '1');
   assert.equal(settings.categories[0].color, '#3b82f6');
   assert.equal(settings.seo?.twitterHandle, '@demo');
@@ -41,8 +91,21 @@ test('sync and async settings loaders return equivalent data', async () => {
   assert.deepEqual(loadSiteDocumentSync(), await loadSiteDocument());
 });
 
+test('site addresses are root origins shared by Next metadata and generated feeds', () => {
+  const parse = (siteUrl: string) => seoSettingsSchema.parse({ siteUrl, fallbackOgImage: '/fallback.jpg' });
+  assert.equal(parse('https://BLOG.Example.ORG:443///').siteUrl, 'https://blog.example.org');
+  assert.equal(parse('https://例子.测试/').siteUrl, 'https://xn--fsqu00a.xn--0zwm56d');
+  assert.equal(parse('http://[::1]:9002/').siteUrl, 'http://[::1]:9002');
+  for (const value of [
+    'https://example.org/sub/..', 'https://example.org/%2e%2e', 'https://example.org/./',
+    'https:////example.org', 'https://example.org ', 'https://example.org:',
+    'https://@example.org', 'https://user:secret@example.org', 'https://example.org?q=x',
+    'https://example.org/#section', 'http://example.org\\', 'ftp://example.org',
+  ]) assert.throws(() => parse(value), value);
+});
+
 test('preserves unknown extension fields while validating known fields', () => {
-  const source = readFileSync('content/settings.yaml', 'utf8')
+  const source = settingsYaml
     .replace('header:\n', 'header:\n  customHeaderField: true\n')
     .concat('\ncustomRootField: true\n');
 
@@ -53,7 +116,7 @@ test('preserves unknown extension fields while validating known fields', () => {
 });
 
 test('reports the config file and field path for known field errors', () => {
-  const source = readFileSync('content/settings.yaml', 'utf8')
+  const source = settingsYaml
     .replace('postsPerPage: 10', 'postsPerPage: many');
 
   assert.throws(
@@ -63,7 +126,7 @@ test('reports the config file and field path for known field errors', () => {
 });
 
 test('rejects invalid article dates before generator scripts run', () => {
-  const source = readFileSync('content/sitedoc.yaml', 'utf8')
+  const source = documentYaml
     .replace(/publishedAt: "[^"]+"/, 'publishedAt: "not-a-date"');
 
   assert.throws(
@@ -73,7 +136,7 @@ test('rejects invalid article dates before generator scripts run', () => {
 });
 
 test('rejects article content paths outside content or with a non-Markdown extension', () => {
-  const baseSource = readFileSync('content/sitedoc.yaml', 'utf8');
+  const baseSource = documentYaml;
 
   for (const invalidPath of ['../../outside.md', 'content/../outside.md', 'content/doc/file.txt']) {
     const source = baseSource.replace(
@@ -88,8 +151,28 @@ test('rejects article content paths outside content or with a non-Markdown exten
   }
 });
 
+test('reserves the public about page for all publication states, including Windows paths', () => {
+  for (const [path, state] of [
+    ['content/about.md', 'draft: false'],
+    ['content/ABOUT.MD', 'draft: true'],
+    ['Content\\About.md', 'status: draft'],
+    [' content\\aBoUt.Md ', 'status: scheduled'],
+  ]) {
+    const source = documentYaml.replace(
+      'contentPath: "getting-started.md"',
+      `contentPath: ${JSON.stringify(path)}\n    ${state}`
+    );
+    assert.throws(
+      () => parseConfigSource('sitedoc.yaml', source, siteDocSchema),
+      /articles\.0\.contentPath[\s\S]*关于页专属文件 content\/about\.md/
+    );
+  }
+  const legacy = documentYaml.replace('getting-started.md', 'about.md');
+  assert.equal(parseConfigSource('sitedoc.yaml', legacy, siteDocSchema).articles[0].contentPath, 'about.md');
+});
+
 test('rejects article IDs and slugs that collide across articles', () => {
-  const source = readFileSync('content/sitedoc.yaml', 'utf8')
+  const source = documentYaml
     .replace('slug: "admonitions-demo"', 'slug: "1"');
 
   assert.throws(
@@ -99,7 +182,7 @@ test('rejects article IDs and slugs that collide across articles', () => {
 });
 
 test('rejects article IDs and slugs that are not portable URL path segments', () => {
-  const baseSource = readFileSync('content/sitedoc.yaml', 'utf8');
+  const baseSource = documentYaml;
   const fields = [
     { field: 'id', currentValue: '1' },
     { field: 'slug', currentValue: 'quillstack-blog-info' },
@@ -137,9 +220,9 @@ test('rejects article IDs and slugs that are not portable URL path segments', ()
 });
 
 test('accepts Unicode route segments and an ID matching its own slug', () => {
-  const unicodeSource = readFileSync('content/sitedoc.yaml', 'utf8')
+  const unicodeSource = documentYaml
     .replace('slug: "quillstack-blog-info"', 'slug: "中文-文章"');
-  const matchingSource = readFileSync('content/sitedoc.yaml', 'utf8')
+  const matchingSource = documentYaml
     .replace('slug: "quillstack-blog-info"', 'slug: "1"');
 
   assert.equal(parseConfigSource('sitedoc.yaml', unicodeSource, siteDocSchema).articles[0].slug, '中文-文章');
@@ -147,7 +230,7 @@ test('accepts Unicode route segments and an ID matching its own slug', () => {
 });
 
 test('rejects article route collisions that differ only by case', () => {
-  const source = readFileSync('content/sitedoc.yaml', 'utf8')
+  const source = documentYaml
     .replace('slug: "admonitions-demo"', 'slug: "QUILLSTACK-BLOG-INFO"');
 
   assert.throws(
@@ -157,7 +240,7 @@ test('rejects article route collisions that differ only by case', () => {
 });
 
 test('accepts root-relative images and rejects invalid image sources', () => {
-  const source = readFileSync('content/settings.yaml', 'utf8');
+  const source = settingsYaml;
   const rootRelative = source.replace(
     /heroImageUrl: ".*"/,
     'heroImageUrl: "/images/hero.jpg"'
@@ -179,20 +262,14 @@ test('accepts root-relative images and rejects invalid image sources', () => {
 
 test('reports the config file for YAML syntax errors', () => {
   assert.throws(
-    () => parseConfigSource('friends.yaml', 'links:\n  - id: [broken\n', z.object({}).passthrough()),
+    () => parseConfigSource('friends.yaml', 'links:\n  - id: [broken\n', friendLinkSettingsSchema),
     /无法解析 content\/friends\.yaml/
   );
 });
 
 test('reports the config file when a YAML file is missing', () => {
   assert.throws(
-    () => readConfigSync('missing.yaml', z.object({}).passthrough()),
+    () => readConfigSync('missing.yaml', siteSettingsSchema),
     /无法读取 content\/missing\.yaml/
   );
-});
-
-test('YAML files are the source of configuration data', () => {
-  assert.match(readFileSync('content/settings.yaml', 'utf8'), /^siteTitle:/m);
-  assert.match(readFileSync('content/sitedoc.yaml', 'utf8'), /^articles:/m);
-  assert.match(readFileSync('content/friends.yaml', 'utf8'), /^links:/m);
 });

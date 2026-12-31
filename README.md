@@ -1,5 +1,7 @@
 
-<img src="https://socialify.git.ci/QuillStack-Blog/QuillStack/image?custom_language=Next.js&description=1&font=Source+Code+Pro&forks=1&issues=1&language=1&logo=https%3A%2F%2Frepository-images.githubusercontent.com%2F1170537249%2Fef56bd08-6f8f-4112-a075-ebb06c73566b&name=1&owner=1&pattern=Floating+Cogs&pulls=1&stargazers=1&theme=Auto" alt="QuillStack" width="2740" height="420" />
+<img src="https://socialify.git.ci/SnowBall-Bqiu/QuillStack/image?custom_language=Next.js&description=1&font=Source+Code+Pro&forks=1&issues=1&language=1&logo=https%3A%2F%2Frepository-images.githubusercontent.com%2F1170537249%2Fef56bd08-6f8f-4112-a075-ebb06c73566b&name=1&owner=1&pattern=Floating+Cogs&pulls=1&stargazers=1&theme=Auto" alt="QuillStack" width="2740" height="420" />
+
+[![Full verification](https://github.com/SnowBall-Bqiu/QuillStack/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/SnowBall-Bqiu/QuillStack/actions/workflows/verify.yml) · [CI guide](docs/ci.md)
 
 👋👋🏻👋🏼👋🏽👋🏾👋🏿
 
@@ -7,13 +9,23 @@
 
 Hello, welcome to QuillStack! This is a NextJS project initiated by SnowBall (@SnowBall-Bqiu).
 
-[Repository](https://github.com/QuillStack-Blog/QuillStack)
+Use `npm run build` for the standalone static blog. Use `npm run build -- --target=cms` to build the reader and owner applications for the separate Rust API.
 
-[Commit History](https://github.com/QuillStack-Blog/QuillStack/commits/main)
+For a local CMS installation, run `npm run setup:cms` to select SQLite or MySQL, then `docker compose --profile cms up -d --build`. For the static site, run `docker compose --profile static up -d --build`.
+
+[Docker Compose](docker-compose.yml) · [Deployment](docs/deployment.md) · [Migration](docs/migration.md) · [Community and verification](docs/community.md) · [Rust service](services/cms/README.md) · [Plugin SDK and examples](docs/plugins.md) (guides in Chinese)
+
+[Feature and setup guide](docs/roadmap-guide.md) · [Roadmap verification](docs/roadmap-completion-2026-12-31.md) · [Umami](docs/umami.md) · [Regression report](docs/recheck-2026-12-31.md) (Chinese)
+
+[Release and recovery guide](docs/release-runbook.md) · [Deployment verification report](docs/preflight-2026-12-31.md) (Chinese)
+
+[Repository](https://github.com/SnowBall-Bqiu/QuillStack)
+
+[Commit History](https://github.com/SnowBall-Bqiu/QuillStack/commits/main)
 
 ## Contributors
 
-[![Contributors](https://contrib.rocks/image?repo=QuillStack-Blog/QuillStack)](https://github.com/QuillStack-Blog/QuillStack/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=SnowBall-Bqiu/QuillStack)](https://github.com/SnowBall-Bqiu/QuillStack/graphs/contributors)
 
 
 > 特别说明：编译之后（out目录下）以及您编写的博文（content目录下）的所有文件的所有权归您所有，您可以将其代码可见性随意设置为私有。使用此项目请务必保留页脚的项目地址以及名称。
@@ -45,7 +57,10 @@ Hello, welcome to QuillStack! This is a NextJS project initiated by SnowBall (@S
 - 📚 **Table of Contents** - Automatically extracts Markdown headings into an article sidebar
 - ⬆️ **Back to Top Button** - Floating scroll-to-top button with configurable display threshold
 - 🧭 **Nested Navigation** - Header navigation supports grouped menu items
-- 🔗 **Friends Links** - Friends page with application system
+- **Reading** includes exact and fuzzy text search, a mobile table of contents, line spacing, font size, high contrast, code line numbers and code themes.
+- **Publishing** supports math, audio, video, series navigation, individual and collected EPUBs, and browser printing to PDF.
+- **Presentation** includes three site layouts and templates for articles, docs and product pages.
+- **Optional services** include GitHub comments, friend requests through Issues, CMS views and likes, a newsletter link and opt-in analytics.
 - 📄 **Markdown Support** - Full Markdown syntax with code highlighting
 - 🎬 **Bilibili Video Embed** - Embed Bilibili videos in articles with customizable player size
 - 📑 **Category System** - Organize articles by categories
@@ -55,9 +70,13 @@ Hello, welcome to QuillStack! This is a NextJS project initiated by SnowBall (@S
 
 ## Quick Start
 
+Static, ISR and CMS readers support optional [Umami analytics](docs/umami.md). Set `readerServices.umamiWebsiteId` for Cloud, or add `umamiScriptUrl` for a self-hosted tracker. The CMS accepts the tracking snippet in the website ID field. Readers must opt in before the tracker loads. Keep API keys out of public settings.
+
+Use Node.js 22.12 or a newer 22.x release. The default build produces a standalone `out/` folder. `npm run build:incremental` reuses verified output when inputs and publication status are unchanged. An optional [ISR mode](docs/roadmap-guide.md#服务端按需更新) runs on a Node server.
+
 ```bash
 # Install dependencies
-npm install
+npm ci
 
 # Validate YAML content configuration
 npm run validate:config
@@ -68,7 +87,7 @@ npm run dev
 # Build production version
 npm run build
 
-# Start production server
+# Preview the static output
 npm run start
 ```
 
@@ -78,7 +97,7 @@ npm run start
 
 ### Site Configuration (`content/settings.yaml`)
 
-> **YAML-only configuration:** Site configuration is now stored in `content/settings.yaml`, article metadata in `content/sitedoc.yaml`, and friends links in `content/friends.yaml`. JSON configuration files are no longer read. Migrate or rename existing files before building; the examples below use YAML syntax.
+> The site uses `content/settings.yaml`, `content/sitedoc.yaml` and `content/friends.yaml`. See the [conversion guide](docs/roadmap-guide.md#多数据源) to build a separate static project from a public JSON snapshot or the CMS API.
 
 Run `npm run validate:config` to validate all three files. Invalid known fields stop development and production builds with the configuration file and field path; unknown custom fields are preserved.
 
@@ -172,13 +191,21 @@ categories:
 
 #### Footer Configuration (`footer`)
 
+For a static site, edit `footer` in `content/settings.yaml`. In the CMS, open **站点设置 → 页脚设置** (Site settings → Footer), preview your changes, then select **保存设置** (Save settings). The built-in RSS feed switch is under **站点设置 → 文章与订阅** (Site settings → Articles and feeds) and corresponds to `seo.rss.enabled`.
+
 ```yaml
 footer:
+  enabled: true
+  showHalo: true
   text: "© 2025 My Blog. All rights reserved."
   brandName: "My Blog"
+  brandHref: "/"
   brandDescription: "A lightweight blog built with Next.js."
   logoIcon: "https://example.com/logo.svg"
   madeIn: "Open Source"
+  showRss: true
+  rssLabel: "Subscribe via RSS"
+  rssHref: ""
   socialLinks:
     - id: "social-1"
       label: "GitHub"
@@ -191,6 +218,9 @@ footer:
           label: "Docs"
           href: "https://nextjs.org/docs"
   legalLinks:
+    - id: "quillstack"
+      label: "Powered by QuillStack"
+      href: "https://github.com/SnowBall-Bqiu/QuillStack"
     - id: "legal-1"
       label: "AGPL-3.0"
       href: "https://www.gnu.org/licenses/agpl-3.0.html"
@@ -198,14 +228,22 @@ footer:
 
 | Field | Description |
 | ------- | ------------------------ |
+| `enabled` | Show the footer. Defaults to `true` |
+| `showHalo` | Show the background glow. Defaults to `true` |
 | `text` | Footer copyright text |
 | `brandName` | Footer brand name |
+| `brandHref` | Brand link. Defaults to `/`. Set to `""` to remove the link |
 | `brandDescription` | Short footer brand description |
-| `logoIcon` | Optional brand icon / logo URL |
-| `madeIn` | Additional footer badge text |
-| `socialLinks` | Social media / community links |
-| `linkSections` | Grouped footer link sections |
-| `legalLinks` | Legal / license links |
+| `logoIcon` | Use `Code` (default), `Feather`, `Anchor`, an image path beginning with `/`, or an HTTP(S) image URL. Set to `""` to hide the icon |
+| `madeIn` | Additional text below the copyright line |
+| `showRss` | Show the footer RSS link. Defaults to `true` |
+| `rssLabel` | Tooltip and accessible name for the RSS icon. Defaults to `订阅 RSS` |
+| `rssHref` | Leave blank to follow the built-in feed setting. An external feed URL works even when the built-in feed is off |
+| `socialLinks` | Social links. Long labels wrap automatically |
+| `linkSections` | Each group has an `id`, a `title`, and a `links` array. Use `title: ""` for a group without a heading |
+| `legalLinks` | Project attribution and license links. Keep the QuillStack name and project URL |
+
+Each link has an `id`, a `label`, and an `href`. Use a site path, a relative path, a `#` fragment, a `?` query, HTTP(S), `mailto`, or `tel`. Avoid other schemes, URLs starting with `//`, and backslashes. Links with a blank label or address are hidden.
 
 #### Theme Configuration (`theme`)
 
@@ -218,7 +256,7 @@ footer:
 
 | Field | Description |
 | --------------- | -------------- |
-| `siteUrl` | Official website domain used for canonical URLs and metadata |
+| `siteUrl` | Required HTTP(S) origin, e.g. `https://blog.example.com`. The site runs at the domain root. |
 | `ogImageGenerationLimit` | Number of articles that use generated local OG images during build |
 | `fallbackOgImage` | Fallback share image URL when generated/local cover is unavailable |
 | `keywords` | SEO keywords array |
@@ -263,7 +301,7 @@ Notes:
 - The script reads `content/settings.yaml` on every build.
 - If `enabled` is `false`, sitemap generation is skipped.
 - The generated file is written to `out/sitemap.xml` and also synced to `public/sitemap.xml`.
-- Please set `seo.siteUrl` to your real production domain, otherwise sitemap links will use the configured placeholder domain.
+- Set `seo.siteUrl` to the production origin before building, even with the sitemap disabled. The RSS feed and canonical URLs also use this setting. Paths, credentials, query strings and fragments are rejected.
 - `changefreq` optional values:
   - `always`: the page may change on nearly every visit
   - `hourly`: the page is typically updated every hour

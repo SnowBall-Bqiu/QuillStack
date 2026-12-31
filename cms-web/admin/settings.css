@@ -1,0 +1,233 @@
+.qs-admin :is(.site-preferences, .site-transfer) {
+  max-width: 880px;
+  min-width: 0;
+  & fieldset { min-width: 0 }
+  & h2 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--qs-ink);
+  }
+  & :is(h2, .transfer-summary strong) > svg:first-child {
+    color: var(--qs-active);
+    flex: none;
+  }
+  & .inline-field { min-height: 36px; cursor: pointer; overflow-wrap: anywhere }
+  & input:is([type=checkbox], [type=radio]) { flex: none }
+  & .success { color: var(--qs-success) }
+  & [role=alert] { margin: 0; overflow-wrap: anywhere }
+}
+
+.qs-admin .site-preferences {
+  & > .title-row {
+    background: var(--qs-desk);
+    padding-block: 10px;
+    margin-block: -10px 6px;
+    gap: 8px;
+  }
+  & .title-row .primary { min-width: 102px }
+  & .title-row [role=alert] { flex: 0 0 100%; max-height: 96px; overflow: auto }
+  & .preference-state { color: var(--qs-muted) }
+  & .preference-state span { display: flex; gap: 4px; align-items: center; color: var(--qs-success) }
+  & > .tabs { width:fit-content; max-width:100%; margin-bottom:14px }
+  & > .tabs > button > span:last-child { display:none }
+  & > .settings { gap: 0; width:100% }
+  & > .settings[hidden] { display:none }
+  & [data-jump]:is(h2,h3) { scroll-margin-top:84px }
+  & [data-jump]:is(h2,h3):focus-visible { outline:none; color:var(--qs-active) }
+  & h3[data-jump] { font-size:13px; font-weight:550 }
+  & .settings > section { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) }
+  & .settings > section + section { border-top: 1px solid var(--qs-hair); margin-top: 22px; padding-top: 20px }
+  & .settings > section > small { margin-top: -6px }
+  & .translation-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:10px }
+  & .translation-row label { min-width:0 }
+  & section:focus-within > h2 { color: var(--qs-active) }
+  & .font-select { display: grid; gap: 12px; align-content: start; min-width: 0 }
+  & .font-preview {
+    border-inline-start: 3px solid var(--qs-accent);
+    padding-inline-start: 14px;
+    margin-block: 4px 2px;
+    overflow-wrap: anywhere;
+  }
+  & .font-preview strong { display: block; font-size: 20px; line-height: 1.4 }
+  & .font-preview p { margin-top: 4px; color: var(--qs-muted); line-height: 1.65 }
+  & .preference-menu h2 small { margin-left:auto; font-weight:400 }
+  & .preference-menu .nav-config { grid-template-columns: minmax(0, 1fr) }
+  & .preference-menu .nav-config details { margin-bottom: 0 }
+  & .preference-page-size {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  & .preference-page-size input[type=number] { width: 92px }
+  & .preference-page-size small { font-weight: 400 }
+  & .preference-checks { display: flex; flex-wrap: wrap; gap: 4px 24px }
+}
+/* Keep the action visible without placing a floating bar over the last fields. */
+@media (min-height: 480px) {
+  .qs-admin .site-preferences {
+    & > .title-row { position: sticky; top: 0; z-index: 2 }
+    & :is(input, textarea, select, summary, button) { scroll-margin-top: 84px }
+    &:has([role=alert]) :is(input, textarea, select, summary, button) { scroll-margin-top: 188px }
+  }
+}
+
+.qs-admin .site-transfer {
+  overflow-wrap: anywhere;
+  & .import-scope, & .setting-diffs { display:grid; gap:10px; min-width:0; grid-template-columns:minmax(0,1fr) }
+  & .scope-heading { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+  & .scope-heading h3 { margin-right:auto; font-size:14px; font-weight:600 }
+  & .scope-heading button { font-size:12px; padding-inline:9px; min-height:30px }
+  & .scope-options, & .diff-choices {
+    display:grid; gap:8px; grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  & .scope-options label, & .diff-choices label {
+    display:flex; gap:8px; align-items:center; min-width:0; min-height:42px;
+    padding:9px 11px; color:var(--qs-muted); font-weight:500;
+    cursor:pointer; border:1px solid var(--qs-hair); border-radius:var(--qs-control-radius);
+  }
+  & .scope-options label input { margin-left:auto }
+  & :is(.scope-options,.diff-choices) label:has(input:checked) {
+    color:var(--qs-active); background:var(--qs-selected); border-color:var(--qs-highlight);
+  }
+  & .scope-rescan { padding-block:6px }
+  & .scope-rescan span { margin-right:auto; min-width:0 }
+  & .setting-diffs { margin-block:10px; padding-block:12px; border-block:1px solid var(--qs-hair) }
+  & .setting-diff h4 { font-size:13px; font-weight:600; margin-block:4px 8px }
+  & .diff-choices { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  & .diff-choices label { display:grid; align-content:start; grid-template-columns:minmax(0,1fr) }
+  & .diff-choices span { display:flex; align-items:center; gap:7px }
+  & .diff-choices pre { font:inherit; font-weight:400; white-space:pre-wrap; max-height:160px; overflow:auto; color:var(--qs-ink); margin:0 }
+  @media (prefers-reduced-motion:no-preference) {
+    & :is(.scope-options,.diff-choices) label {transition:background-color .14s,color .14s,border-color .14s}
+  }
+  @media (max-width:950px) { & .scope-options { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+  @media (max-width:560px) {
+    & .scope-heading h3 { flex-basis:100% }
+    & .scope-heading button { min-height:38px }
+    & .scope-options label { font-size:12px; gap:6px; padding-inline:7px }
+    & .diff-choices { grid-template-columns:minmax(0,1fr) }
+  }
+  @media (max-width:365px) { & .scope-options label svg { display:none } }
+  & section > header { display: grid; gap: 6px }
+  & section > header p { line-height: 1.7 }
+  & .transfer-packages label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--qs-hair);
+    border-radius: var(--qs-control-radius);
+    cursor: pointer;
+  }
+  & .transfer-packages small { margin-top: 2px; font-weight: 400 }
+  & .transfer-packages label:has(:checked) {
+    color: var(--qs-active);
+    background: var(--qs-selected);
+    border-color: var(--qs-highlight);
+  }
+  & .transfer-packages:disabled label { cursor: default; opacity: .65 }
+  & .report { grid-template-columns: minmax(0, 1fr) }
+  & .report fieldset:empty { display: none }
+  & .transfer-summary { display: grid; gap: 5px }
+  & .transfer-summary strong { font-weight: 600; font-size: 14px }
+  & .transfer-summary :is(strong, .success, .transfer-warning), & .transfer-message {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  & :is(.transfer-summary, .transfer-message) svg { margin-top: 2px; flex: none }
+  & .transfer-warning, & .report details > summary.transfer-warning { color: var(--qs-apricot) }
+  & .report details { margin: 0 }
+  & .report details + details { border-top: 1px solid var(--qs-hair) }
+  & .report summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding-block: 7px;
+    list-style: none;
+    color: var(--qs-ink);
+  }
+  & .report summary::-webkit-details-marker { display: none }
+  & .report summary::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 1.5px 1.5px 0 0;
+    margin-inline: 3px;
+    transform: rotate(45deg);
+  }
+  & .report details[open] > summary::before { transform: rotate(135deg) }
+  & .report details[open] { padding-bottom: 10px }
+  & .report details > p + p { margin-top: 6px }
+  & .transfer-category { margin-block: 12px }
+  & .transfer-change {
+    color: var(--qs-muted);
+    font-weight: 550;
+    font-size: 12px;
+    flex: none;
+  }
+  & .transfer-change[data-kind=add] { color: var(--qs-success) }
+  & .transfer-change[data-kind=update] { color: var(--qs-active) }
+  & .transfer-change:is([data-kind=conflict], [data-kind=blocked]) { color: var(--qs-apricot) }
+  & .transfer-compare {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: 12px;
+    margin-block: 12px;
+  }
+  & .transfer-compare > div { min-width: 0 }
+  & .transfer-compare pre, & .transfer-list {
+    background: var(--qs-desk);
+    border-radius: var(--qs-small-radius);
+    padding: 10px 12px;
+    overflow: auto;
+    max-height: 280px;
+  }
+  & .transfer-compare pre { white-space: pre-wrap; font-size: 13px; max-height: 240px; margin-block: 6px }
+  & .transfer-list p { display: flex; align-items: baseline; gap: 12px; padding-block: 5px }
+  & .transfer-list p + p { border-top: 1px solid var(--qs-hair) }
+  & .transfer-files small { margin-left: auto; flex: none }
+  & .transfer-actions { justify-content: flex-end; flex-wrap: wrap }
+  & .transfer-actions button:first-child { margin-right: auto }
+}
+@media (hover: hover) and (pointer: fine) {
+  .qs-admin .site-transfer .report summary:hover { color: var(--qs-active) }
+  .qs-admin .site-transfer .transfer-packages:enabled label:hover { border-color: var(--qs-highlight) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qs-admin :is(.site-preferences, .site-transfer) {
+    & h2, & .transfer-packages label { transition: color .16s, background-color .16s, border-color .16s }
+    & .footer-group summary svg, & .report summary::before { transition: transform .18s var(--qs-motion) }
+    & .preference-state span, & .report, & .transfer-message { animation: qs-in .18s var(--qs-motion) }
+    & .settings-spinner { animation: settings-spin .85s linear infinite }
+  }
+}
+@keyframes settings-spin { to { transform: rotate(1turn) } }
+@media (max-width: 650px) {
+  .qs-admin .site-preferences > .tabs {
+    width:100%;
+    & > button { flex:1; padding-inline:2px; justify-content:center }
+    & > button > span:nth-child(2) { display:none }
+    & > button > span:last-child { display:inline }
+  }
+  .qs-admin :is(.site-preferences, .site-transfer) {
+    & .inline-field, & .report summary, & .preference-menu summary { min-height: 44px }
+    & .preference-checks { display: grid; gap: 0 }
+    & .preference-menu .nav-config .management-line { gap: 6px }
+    & .preference-menu .nav-config .management-line > input { flex-basis: 100% }
+    & .transfer-actions button:first-child { margin-right: 0 }
+    & .transfer-actions button { flex: 1 }
+  }
+}
+@media (max-width: 380px) {
+  .qs-admin .site-transfer .transfer-actions button { flex-basis: 100% }
+  .qs-admin .site-preferences .title-row { gap: 5px }
+  .qs-admin .site-preferences .title-row .tools { gap: 6px; font-size: 12px }
+}

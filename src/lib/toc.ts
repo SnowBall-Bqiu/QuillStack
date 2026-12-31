@@ -31,26 +31,26 @@ export function createHeadingId(text: string): string {
     .replace(/^-|-$/g, '') || 'section';
 }
 
+// Called once per document. Generated IDs must not collide with literal "title-2".
+export function headingFactory() {
+  const used = new Set<string>();
+  const counts = new Map<string, number>();
+  return (token: Tokens.Heading): TOCItem => {
+    const base = createHeadingId(token.text);
+    let counter = counts.get(base) ?? 1;
+    let id = base;
+    while (used.has(id)) id = base + '-' + (++counter);
+    used.add(id);
+    counts.set(base, counter);
+    return { id, level: token.depth, text: stripMarkdownInline(token.text) || id };
+  };
+}
+
 export function extractHeadings(content: string): TOCItem[] {
-  const slugCounts = new Map<string, number>();
-
-  return marked
-    .lexer(content || '', { gfm: true })
-    .filter(
-      (token): token is Tokens.Heading =>
-        token.type === 'heading' && token.depth >= 1 && token.depth <= 6
-    )
-    .map((token) => {
-      const text = stripMarkdownInline(token.text);
-      const baseId = createHeadingId(token.text);
-      const seenCount = slugCounts.get(baseId) ?? 0;
-      slugCounts.set(baseId, seenCount + 1);
-      const id = seenCount === 0 ? baseId : `${baseId}-${seenCount + 1}`;
-
-      return {
-        id,
-        text,
-        level: token.depth,
-      };
-    });
+  const makeHeading = headingFactory();
+  const items: TOCItem[] = [];
+  marked.walkTokens(marked.lexer(content || '', { gfm: true }), token => {
+    if (token.type === 'heading') items.push(makeHeading(token as Tokens.Heading));
+  });
+  return items;
 }

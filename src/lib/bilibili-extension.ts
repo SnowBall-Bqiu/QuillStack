@@ -26,7 +26,7 @@ const bilibiliExtension: TokenizerExtension = {
     return src.indexOf('@[bilibili]');
   },
   tokenizer(this: TokenizerThis, src: string): BilibiliToken | undefined {
-    const rule = /^\@\[bilibili\]\(([^)\s]+)(?:\s*=(\d+)x(\d+))?\)/;
+    const rule = /^@\[bilibili\]\(([^)\s]+)(?:\s*=(\d+)x(\d+))?\)/;
     const match = rule.exec(src);
     if (match) {
       const url = match[1];
@@ -65,7 +65,7 @@ const bilibiliRenderer: RendererExtension = {
       });
       const playerUrl = `https://player.bilibili.com/player.html?${playerParams.toString()}`;
 
-      return `<div class="bilibili-video"><iframe src="${playerUrl}" title="Bilibili 视频播放器" width="${width}" height="${height}" scrolling="no" border="0" frameborder="no" framespacing="0" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen="true"></iframe></div>`;
+      return `<span class="bilibili-video"><iframe src="${playerUrl}" title="Bilibili 视频播放器" width="${width}" height="${height}" scrolling="no" border="0" frameborder="no" framespacing="0" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen="true"></iframe></span>`;
     }
     return false;
   },

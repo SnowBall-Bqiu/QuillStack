@@ -1,8 +1,19 @@
 'use client';
 
+import { useReaderLanguage } from './ReaderLanguage';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ExternalLink, X, ZoomIn } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 
 type LightboxImage = {
   src: string;
@@ -13,34 +24,25 @@ type ArticleImageLightboxProps = {
   children: ReactNode;
 };
 
-type PendingTouchTap = {
+type LinkedImageAction = {
   image: HTMLImageElement;
-  tappedAt: number;
-  navigationTimer: number;
+  link: HTMLAnchorElement;
 };
 
 const IMAGE_FRAME_RESIZE_DURATION_MS = 320;
-const TOUCH_DOUBLE_TAP_DELAY_MS = 360;
 
 export default function ArticleImageLightbox({ children }: ArticleImageLightboxProps) {
+  const {english} = useReaderLanguage();
   const contentRef = useRef<HTMLDivElement>(null);
-  const pendingTouchTapRef = useRef<PendingTouchTap | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [zoomButtons, setZoomButtons] = useState<HTMLButtonElement[]>([]);
   const [image, setImage] = useState<LightboxImage | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-
-  const clearPendingTouchTap = () => {
-    const pendingTap = pendingTouchTapRef.current;
-
-    if (pendingTap) {
-      window.clearTimeout(pendingTap.navigationTimer);
-      pendingTouchTapRef.current = null;
-    }
-  };
+  const [linkedImageAction, setLinkedImageAction] = useState<LinkedImageAction | null>(null);
 
   const openLightbox = (img: HTMLImageElement) => {
-    clearPendingTouchTap();
     setImage({
-      src: img.currentSrc || img.src,
+      src: img.src || img.currentSrc,
       alt: img.alt || '',
     });
     window.requestAnimationFrame(() => setIsOpen(true));
@@ -59,18 +61,21 @@ export default function ArticleImageLightbox({ children }: ArticleImageLightboxP
     }
 
     const removeListeners: Array<() => void> = [];
+    const buttons: HTMLButtonElement[] = [];
 
     content.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
       let frame = img.closest<HTMLElement>('.article-image-frame');
       let status = frame?.querySelector<HTMLElement>('.article-image-status') ?? null;
+      const imageLink = img.closest<HTMLAnchorElement>('a[href]');
 
       if (!frame || !status) {
         frame = document.createElement('span');
         status = document.createElement('span');
 
-        const parent = img.parentElement;
+        const media = img.closest('picture') ?? img;
+        const parent = media.parentElement;
         const framedElement =
-          parent instanceof HTMLAnchorElement && parent.childElementCount === 1 ? parent : img;
+          parent instanceof HTMLAnchorElement && parent.childElementCount === 1 ? parent : media;
 
         frame.className = 'article-image-frame';
         frame.dataset.state = 'loading';
@@ -78,15 +83,51 @@ export default function ArticleImageLightbox({ children }: ArticleImageLightboxP
 
         status.className = 'article-image-status';
         status.setAttribute('role', 'status');
-        status.textContent = '图片加载中';
+        status.textContent = english ? 'Loading image' : '图片加载中';
 
         framedElement.parentNode?.insertBefore(frame, framedElement);
         frame.append(framedElement, status);
       }
 
+      frame.dataset.hasLink = imageLink ? 'true' : 'false';
       img.dataset.articleImageEnhanced = 'true';
       img.classList.add('article-image-media');
       img.decoding = 'async';
+
+      if (imageLink && !frame.querySelector('[data-article-image-zoom]')) {
+        const zoomButton = document.createElement('button');
+        zoomButton.type = 'button';
+        zoomButton.className = 'article-image-zoom-control';
+        zoomButton.dataset.articleImageZoom = 'true';
+        zoomButton.setAttribute('aria-label', english ? 'Zoom image' : '放大图片');
+        buttons.push(zoomButton);
+
+        const handleZoomButtonClick = (event: MouseEvent) => {
+          event.preventDefault();
+          event.stopPropagation();
+          openLightbox(img);
+        };
+
+        zoomButton.addEventListener('click', handleZoomButtonClick);
+        frame.append(zoomButton);
+        removeListeners.push(() => {
+          zoomButton.removeEventListener('click', handleZoomButtonClick);
+          zoomButton.remove();
+        });
+      }
+
+      if (!imageLink) {
+        img.setAttribute('role', 'button');
+        img.setAttribute('aria-label', (english ? 'Zoom image' : '放大图片') + (img.alt ? ' ' + img.alt : ''));
+        img.tabIndex = 0;
+        const zoomFromKeyboard = (event: KeyboardEvent) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          openLightbox(img);
+        };
+        img.addEventListener('keydown', zoomFromKeyboard);
+        removeListeners.push(() => img.removeEventListener('keydown', zoomFromKeyboard));
+      }
 
       if (!img.hasAttribute('loading')) {
         img.loading = 'lazy';
@@ -162,7 +203,7 @@ export default function ArticleImageLightbox({ children }: ArticleImageLightboxP
 
         frame.dataset.state = 'loading';
         frame.setAttribute('aria-busy', 'true');
-        status.textContent = '图片加载中';
+        status.textContent = english ? 'Loading image' : '图片加载中';
         firstAnimationFrame = window.requestAnimationFrame(() => {
           firstAnimationFrame = null;
           secondAnimationFrame = window.requestAnimationFrame(() => {
@@ -178,7 +219,7 @@ export default function ArticleImageLightbox({ children }: ArticleImageLightboxP
         clearRevealTransition();
         frame.dataset.state = 'error';
         frame.setAttribute('aria-busy', 'false');
-        status.textContent = '图片加载失败';
+        status.textContent = english ? 'Unable to load image' : '图片加载失败';
       };
 
       img.addEventListener('load', handleLoad);
@@ -198,21 +239,23 @@ export default function ArticleImageLightbox({ children }: ArticleImageLightboxP
       }
     });
 
+    if (buttons.length) setZoomButtons(buttons);
     return () => removeListeners.forEach((removeListener) => removeListener());
-  }, []);
-
-  useEffect(() => {
-    return () => clearPendingTouchTap();
-  }, []);
+  }, [english]);
 
   useEffect(() => {
     if (!image) {
       return;
     }
 
+    const previousFocus = document.activeElement;
+    closeRef.current?.focus({ preventScroll: true });
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         closeLightbox();
+      } else if (event.key === 'Tab') {
+        event.preventDefault();
+        closeRef.current?.focus({ preventScroll: true });
       }
     };
 
@@ -223,6 +266,7 @@ export default function ArticleImageLightbox({ children }: ArticleImageLightboxP
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
     };
   }, [image]);
 
@@ -239,72 +283,102 @@ export default function ArticleImageLightbox({ children }: ArticleImageLightboxP
       return;
     }
 
+    const imageLink = img.closest<HTMLAnchorElement>('a[href]');
     const usesTouchGesture = window.matchMedia('(hover: none), (pointer: coarse)').matches;
 
-    if (!usesTouchGesture) {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-        return;
+    if (imageLink) {
+      if (usesTouchGesture) {
+        event.preventDefault();
+        setLinkedImageAction({ image: img, link: imageLink });
       }
 
-      event.preventDefault();
-      openLightbox(img);
       return;
     }
 
     event.preventDefault();
+    openLightbox(img);
+  };
 
-    const tappedAt = window.performance.now();
-    const pendingTap = pendingTouchTapRef.current;
+  const closeLinkedImageMenu = () => setLinkedImageAction(null);
 
-    if (
-      pendingTap &&
-      pendingTap.image === img &&
-      tappedAt - pendingTap.tappedAt <= TOUCH_DOUBLE_TAP_DELAY_MS
-    ) {
-      openLightbox(img);
-      return;
+  const openLinkedImage = () => {
+    const action = linkedImageAction;
+
+    closeLinkedImageMenu();
+    action?.link.click();
+  };
+
+  const zoomLinkedImage = () => {
+    const action = linkedImageAction;
+
+    closeLinkedImageMenu();
+
+    if (action) {
+      openLightbox(action.image);
     }
-
-    clearPendingTouchTap();
-
-    const imageLink = img.closest<HTMLAnchorElement>('a[href]');
-    let navigationTimer = 0;
-    navigationTimer = window.setTimeout(() => {
-      if (pendingTouchTapRef.current?.navigationTimer !== navigationTimer) {
-        return;
-      }
-
-      pendingTouchTapRef.current = null;
-
-      if (!imageLink) {
-        return;
-      }
-
-      if (imageLink.target && imageLink.target !== '_self') {
-        window.open(imageLink.href, imageLink.target, 'noopener,noreferrer');
-      } else {
-        window.location.assign(imageLink.href);
-      }
-    }, TOUCH_DOUBLE_TAP_DELAY_MS);
-
-    pendingTouchTapRef.current = {
-      image: img,
-      tappedAt,
-      navigationTimer,
-    };
   };
 
   return (
     <>
       <div
         ref={contentRef}
-        className="article-content-images [&_img]:cursor-zoom-in [&_img]:touch-manipulation"
+        className="article-content-images [&_img]:touch-manipulation"
         onClick={handleImageClick}
       >
         {children}
       </div>
+      {zoomButtons.map((button, index) => createPortal(
+        <ZoomIn className="h-4 w-4" aria-hidden="true" />, button, String(index)
+      ))}
 
-      {image && (
+      <Sheet
+        open={Boolean(linkedImageAction)}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeLinkedImageMenu();
+          }
+        }}
+      >
+        {linkedImageAction && (
+          <SheetContent
+            side="bottom"
+            closeLabel={english ? 'Close' : '关闭'}
+            className="rounded-t-lg pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+          >
+            <SheetHeader className="text-left">
+              <SheetTitle>{english ? 'Image actions' : '图片操作'}</SheetTitle>
+              <SheetDescription>{english ? 'Choose an action' : '请选择要执行的操作'}</SheetDescription>
+            </SheetHeader>
+            <div className="grid gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-12 w-full justify-start"
+                onClick={openLinkedImage}
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                {english ? 'Open link' : '打开链接'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-12 w-full justify-start"
+                onClick={zoomLinkedImage}
+              >
+                <ZoomIn className="h-4 w-4" aria-hidden="true" />
+                {english ? 'Zoom image' : '放大图片'}
+              </Button>
+            </div>
+            <SheetFooter>
+              <Button type="button" variant="ghost" onClick={closeLinkedImageMenu}>
+                {english ? 'Cancel' : '取消'}
+              </Button>
+            </SheetFooter>
+          </SheetContent>
+        )}
+      </Sheet>
+
+      {image && createPortal(
         <div
           className={cn(
             'fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm transition-opacity duration-200 ease-out',
@@ -312,18 +386,19 @@ export default function ArticleImageLightbox({ children }: ArticleImageLightboxP
           )}
           role="dialog"
           aria-modal="true"
+          aria-label={image.alt || (english ? 'Image preview' : '图片预览')}
           onClick={closeLightbox}
         >
           <button
+            ref={closeRef}
             type="button"
             className={cn(
               'absolute right-4 top-4 z-[62] inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition-all duration-200 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/70',
               isOpen ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
             )}
-            onClick={closeLightbox}
           >
             <X className="h-5 w-5" />
-            <span className="sr-only">关闭图片预览</span>
+            <span className="sr-only">{english ? 'Close image preview' : '关闭图片预览'}</span>
           </button>
 
           <img
@@ -336,7 +411,8 @@ export default function ArticleImageLightbox({ children }: ArticleImageLightboxP
             onClick={(event) => event.stopPropagation()}
             onDoubleClick={closeLightbox}
           />
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

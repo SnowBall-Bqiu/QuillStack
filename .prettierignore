@@ -1,0 +1,13 @@
+_qs
+.next
+node_modules
+out
+dist
+services/cms/target
+services/cms/data
+public
+content
+package-lock.json
+**/package-lock.json
+# Playwright CLI run-code expects an expression without a trailing semicolon.
+scripts/verify-*.browser.js

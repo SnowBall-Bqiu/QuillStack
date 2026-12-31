@@ -1,3 +1,5 @@
+import { readerIdentity } from './reader-locale';
+import { truncateDescription } from './seo';
 import { loadSiteSettingsSync } from './content-config';
 import type { SiteSettings } from './types';
 
@@ -6,26 +8,21 @@ function loadSettingsSync(): SiteSettings {
   return loadSiteSettingsSync();
 }
 
-// 缓存配置
-let cachedSettings: SiteSettings | null = null;
-
 export function getSettingsSync(): SiteSettings {
-  if (!cachedSettings) {
-    cachedSettings = loadSettingsSync();
-  }
-  return cachedSettings;
+  return loadSettingsSync();
 }
 
 // 获取站点元数据配置
 export function getSiteMetadata() {
   const settings = getSettingsSync();
   
+  const identity = readerIdentity(settings);
   return {
-    title: settings?.siteTitle ?? '我的博客',
+    title: identity.title ?? '我的博客',
     titleTemplate: `%s | ${settings?.header?.title ?? '博客'}`,
-    description: settings?.siteDescription?.slice(0, 160) ?? '个人博客站点',
+    description: truncateDescription(identity.description ?? '个人博客站点'),
     keywords: settings?.seo?.keywords ?? ['博客', '技术', '开发'],
-    author: settings?.author?.name ?? '博主',
+    author: identity.author ?? '博主',
     siteUrl: settings?.seo?.siteUrl ?? 'https://example.com',
     twitterHandle: settings?.seo?.twitterHandle,
   };

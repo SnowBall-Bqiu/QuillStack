@@ -1,0 +1,41 @@
+{
+  "$schema": "../manifest.schema.json",
+  "id": "example.reading",
+  "name": "独立阅读页",
+  "version": "1.0.0",
+  "publisher": "QuillStack 示例",
+  "apiVersion": "1.0",
+  "requires": {},
+  "entry": {
+    "declarative": true
+  },
+  "assets": [],
+  "integrity": {},
+  "contributes": [
+    {
+      "point": "site.page",
+      "id": "reading",
+      "title": "阅读指南",
+      "path": "/reading-guide",
+      "summary": "怎样查找文章和订阅更新。",
+      "content": "可按月份浏览归档，或按关键词查找文章。"
+    }
+  ],
+  "permissions": [
+    "ui.public"
+  ],
+  "settingsSchema": {},
+  "dataVersion": 1,
+  "limits": {
+    "memoryMiB": 32,
+    "cpuMillisPerSecond": 100,
+    "timeoutMs": 500,
+    "concurrency": 1,
+    "queue": 8,
+    "storageKiB": 0
+  },
+  "failurePolicy": {
+    "onError": "skip",
+    "pauseAfter": 3
+  }
+}

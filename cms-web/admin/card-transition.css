@@ -1,0 +1,47 @@
+/* The old grid stays at its pre-scroll coordinates for the first few frames. */
+.qs-admin .library[hidden][data-departing] {
+  display:block;
+  position:fixed;
+  z-index:4;
+  pointer-events:none;
+}
+.qs-admin .editor.article-exit {
+  position:fixed;
+  z-index:3;
+  animation:none;
+  pointer-events:none !important;
+}
+.qs-admin .library.card-flight {
+  position:fixed;
+  inset:0;
+  z-index:5;
+  overflow:clip;
+  pointer-events:none;
+  & :is(.cards,.rows) { display:block; animation:none; border:0; box-shadow:none }
+  & .new-paper > button, & article.row {
+    position:absolute;
+    contain:strict;
+    transform:none;
+    transition:none;
+    overflow:hidden;
+  }
+  & .new-paper > button { padding:0; gap:0 }
+  & .new-paper > button span { overflow:hidden; white-space:nowrap; text-indent:6px }
+  & .new-paper > button svg { flex:none }
+  & .rows article { background:var(--qs-paper); border:1px solid var(--qs-hair) }
+  & .cards article {
+    grid-template-rows:minmax(0,1fr) auto;
+  }
+  & .cards .thumb { aspect-ratio:auto; min-height:0 }
+  & .cards .copy strong { color:var(--qs-ink) }
+  & svg.card-joins {
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    overflow:visible;
+    fill:color-mix(in srgb, var(--qs-paper) 65%, var(--qs-accent));
+    stroke:var(--qs-highlight);
+    stroke-width:1;
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "../manifest.schema.json",
+  "id": "example.cat",
+  "name": "小猫挂件",
+  "version": "1.0.0",
+  "publisher": "QuillStack 示例",
+  "apiVersion": "1.0",
+  "requires": {},
+  "entry": {
+    "declarative": true
+  },
+  "assets": [
+    "cat.png"
+  ],
+  "integrity": {
+    "cat.png": "sha256:eb77ab5af83d2b6c20894d2e20cf5d20041656f4a48d371727f1254b27ba3e76"
+  },
+  "contributes": [
+    {
+      "point": "site.overlay",
+      "id": "cat",
+      "asset": "cat.png",
+      "alt": "一只橘色小猫",
+      "placement": "bottom-left",
+      "bindings": {
+        "placement": "corner"
+      },
+      "dismissible": true
+    },
+    {
+      "point": "site.effect",
+      "id": "sparkle",
+      "effect": "sparkle",
+      "on": "home"
+    },
+    {
+      "point": "admin.menu",
+      "id": "menu",
+      "label": "小猫位置",
+      "page": "options"
+    },
+    {
+      "point": "admin.page",
+      "id": "options",
+      "title": "小猫位置",
+      "view": "settings"
+    }
+  ],
+  "permissions": [
+    "ui.public",
+    "ui.admin",
+    "config.read",
+    "config.write"
+  ],
+  "settingsSchema": {
+    "corner": {
+      "type": "string",
+      "title": "角落（top-left、top-right、bottom-left 或 bottom-right）",
+      "default": "bottom-left",
+      "maxLength": 12
+    }
+  },
+  "dataVersion": 1,
+  "limits": {
+    "memoryMiB": 32,
+    "cpuMillisPerSecond": 100,
+    "timeoutMs": 500,
+    "concurrency": 1,
+    "queue": 8,
+    "storageKiB": 0
+  },
+  "failurePolicy": {
+    "onError": "skip",
+    "pauseAfter": 3
+  }
+}

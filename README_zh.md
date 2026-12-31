@@ -1,22 +1,34 @@
-<img src="https://socialify.git.ci/QuillStack-Blog/QuillStack/image?custom_language=Next.js&description=1&font=Source+Code+Pro&forks=1&issues=1&language=1&logo=https%3A%2F%2Frepository-images.githubusercontent.com%2F1170537249%2Fef56bd08-6f8f-4112-a075-ebb06c73566b&name=1&owner=1&pattern=Floating+Cogs&pulls=1&stargazers=1&theme=Auto" alt="QuillStack" width="2740" height="420" />
+<img src="https://socialify.git.ci/SnowBall-Bqiu/QuillStack/image?custom_language=Next.js&description=1&font=Source+Code+Pro&forks=1&issues=1&language=1&logo=https%3A%2F%2Frepository-images.githubusercontent.com%2F1170537249%2Fef56bd08-6f8f-4112-a075-ebb06c73566b&name=1&owner=1&pattern=Floating+Cogs&pulls=1&stargazers=1&theme=Auto" alt="QuillStack" width="2740" height="420" />
+
+[![Full verification](https://github.com/SnowBall-Bqiu/QuillStack/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/SnowBall-Bqiu/QuillStack/actions/workflows/verify.yml) · [全量验证说明](docs/ci.md)
 
 👋👋🏻👋🏼👋🏽👋🏾👋🏿
 
-**中文** | [English](https://github.com/QuillStack-Blog/QuillStack/blob/main/README.md)
+**中文** | [English](https://github.com/SnowBall-Bqiu/QuillStack/blob/main/README.md)
 
 你好，欢迎来到 QuillStack！这是一个由 SnowBall (@SnowBall-Bqiu) 发起的 NextJS 项目。
 
-[仓库地址](https://github.com/QuillStack-Blog/QuillStack)
+默认运行 `npm run build` 生成纯静态博客。使用 `npm run build -- --target=cms` 构建 CMS 读者前台与站主后台，Rust 服务单独部署。
 
-[提交历史](https://github.com/QuillStack-Blog/QuillStack/commits/main)
+首次在本机部署 CMS，可以运行 `npm run setup:cms` 选择 SQLite 或 MySQL，再执行 `docker compose --profile cms up -d --build`。纯静态部署可直接运行 `docker compose --profile static up -d --build`。
+
+[双版本部署与写作](docs/deployment.md) · [选择性导入和导出](docs/migration.md) · [读者语言与离线阅读](docs/reader-languages.md) · [读者互动与验证](docs/community.md) · [Rust 服务配置](services/cms/README.md) · [插件开发规范](docs/plugins.md) · [验收记录](docs/acceptance.md)
+
+[功能与配置指南](docs/roadmap-guide.md) · [原计划逐项验收](docs/roadmap-completion-2026-12-31.md) · [Umami 接入](docs/umami.md) · [复查与回归结果](docs/recheck-2026-12-31.md)
+
+[上线、升级与恢复](docs/release-runbook.md) · [部署前验收报告](docs/preflight-2026-12-31.md)
+
+[仓库地址](https://github.com/SnowBall-Bqiu/QuillStack)
+
+[提交历史](https://github.com/SnowBall-Bqiu/QuillStack/commits/main)
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=QuillStack-Blog/QuillStack&type=Date)](https://star-history.com/#QuillStack-Blog/QuillStack&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=SnowBall-Bqiu/QuillStack&type=Date)](https://star-history.com/#SnowBall-Bqiu/QuillStack&Date)
 
 ## 贡献者
 
-[![Contributors](https://contrib.rocks/image?repo=QuillStack-Blog/QuillStack)](https://github.com/QuillStack-Blog/QuillStack/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=SnowBall-Bqiu/QuillStack)](https://github.com/SnowBall-Bqiu/QuillStack/graphs/contributors)
 
 
 > 特别说明：编译之后（out目录下）以及您编写的博文（content目录下）的所有文件的所有权归您所有，您可以将其代码可见性随意设置为私有。使用此项目请务必保留页脚的项目地址以及名称。
@@ -47,7 +59,10 @@
 - 📚 **文章目录** - 自动提取 Markdown 标题生成文章侧边目录
 - ⬆️ **返回顶部按钮** - 支持配置显示阈值的悬浮返回顶部按钮
 - 🧭 **嵌套导航菜单** - 顶部导航支持分组下拉菜单
--  **友链系统** - 带申请系统的友链页面
+- **搜索与阅读** 支持精确与模糊全文搜索、移动目录、字号与行距、护眼与高对比度、代码行号和独立配色
+- **文章工具** 支持公式、音视频、系列导航、单篇与多篇合订 EPUB 和打印 PDF
+- **模板** 支持经典、杂志、紧凑布局和文章、文档、产品页模板
+- **可选集成** 支持 GitHub 评论、Issue 友链申请、CMS 阅读与点赞、邮件订阅入口和经同意的统计
 - 📄 **Markdown 支持** - 完整 Markdown 语法，支持代码高亮
 - 🎬 **B站视频嵌入** - 支持在文章中嵌入 B站视频，可自定义播放器尺寸
 - 📑 **分类系统** - 按分类组织文章
@@ -57,9 +72,13 @@
 
 ## 快速开始
 
+静态站、ISR 和 CMS 都可选用 [Umami](docs/umami.md)。云版填写 `readerServices.umamiWebsiteId`，自托管再填 `umamiScriptUrl`。后台可直接将跟踪代码粘贴到「Umami 网站 ID」。读者同意后才会加载，公开配置中请勿填入 API 密钥。
+
+建议使用 Node.js 22.12 或更新的 22.x。默认部署 `out/` 即可。`npm run build:incremental` 可复用验证通过的静态产物。需要按访问更新页面时，可在有 Node 服务的环境选用[增量静态再生](docs/roadmap-guide.md#服务端按需更新)。
+
 ```bash
 # 安装依赖
-npm install
+npm ci
 
 # 校验 YAML 内容配置
 npm run validate:config
@@ -70,7 +89,7 @@ npm run dev
 # 构建生产版本
 npm run build
 
-# 启动生产服务器
+# 在本机预览静态产物
 npm run start
 ```
 
@@ -80,7 +99,7 @@ npm run start
 
 ### 站点配置 (`content/settings.yaml`)
 
-> **仅支持 YAML 配置：**站点配置现位于 `content/settings.yaml`，文章元数据位于 `content/sitedoc.yaml`，友链配置位于 `content/friends.yaml`。项目不再读取 JSON 配置文件；构建前请先完成迁移或重命名。下方示例均使用 YAML 语法。
+> 站点配置、文章清单和友链分别使用 `content/settings.yaml`、`content/sitedoc.yaml` 和 `content/friends.yaml`。如需从公开 JSON 快照或 CMS 生成独立静态工程，参阅[多数据源](docs/roadmap-guide.md#多数据源)。
 
 运行 `npm run validate:config` 可校验全部三份配置。已知字段不合法时，开发与生产构建会指出配置文件和字段路径并终止；未知的自定义字段会原样保留。
 
@@ -172,15 +191,23 @@ categories:
 | `name` | 分类显示名称 |
 | `color` | 分类颜色（十六进制） |
 
-#### 底部配置 (`footer`)
+#### 页脚配置 (`footer`)
+
+静态版编辑 `content/settings.yaml` 中的 `footer`。CMS 版进入 **站点设置 → 页脚设置**，预览后点击 **保存设置**。站内 RSS 订阅源开关位于 **站点设置 → 文章与订阅**，对应 `seo.rss.enabled`。
 
 ```yaml
 footer:
+  enabled: true
+  showHalo: true
   text: "© 2025 我的博客。保留所有权利。"
   brandName: "我的博客"
+  brandHref: "/"
   brandDescription: "一个基于 Next.js 的轻量博客。"
   logoIcon: "https://example.com/logo.svg"
   madeIn: "Open Source"
+  showRss: true
+  rssLabel: "订阅 RSS"
+  rssHref: ""
   socialLinks:
     - id: "social-1"
       label: "GitHub"
@@ -193,6 +220,9 @@ footer:
           label: "文档"
           href: "https://nextjs.org/docs"
   legalLinks:
+    - id: "quillstack"
+      label: "由 QuillStack 驱动"
+      href: "https://github.com/SnowBall-Bqiu/QuillStack"
     - id: "legal-1"
       label: "AGPL-3.0"
       href: "https://www.gnu.org/licenses/agpl-3.0.html"
@@ -200,14 +230,22 @@ footer:
 
 | 字段 | 描述 |
 | ------- | ------------------------ |
+| `enabled` | 显示页脚，默认 `true` |
+| `showHalo` | 显示背景光晕，默认 `true` |
 | `text` | 页脚版权文本 |
 | `brandName` | 页脚品牌名称 |
+| `brandHref` | 品牌链接，默认 `/`，填 `""` 可取消链接 |
 | `brandDescription` | 页脚品牌简介 |
-| `logoIcon` | 可选品牌图标 / Logo 地址 |
-| `madeIn` | 附加页脚徽标文本 |
-| `socialLinks` | 社交媒体 / 社区链接 |
-| `linkSections` | 分组页脚链接区块 |
-| `legalLinks` | 法务 / 许可证链接 |
+| `logoIcon` | 可填 `Code`（默认）、`Feather`、`Anchor`、以 `/` 开头的图片路径或 HTTP(S) 图片地址。填 `""` 隐藏图标 |
+| `madeIn` | 版权下方的附加文字 |
+| `showRss` | 显示页脚 RSS 入口，默认 `true` |
+| `rssLabel` | RSS 图标提示和无障碍名称，默认 `订阅 RSS` |
+| `rssHref` | 留空时跟随站内订阅源开关。填写外部订阅地址后，即使关闭站内订阅源也能显示入口 |
+| `socialLinks` | 社交链接列表，长标签会自动换行 |
+| `linkSections` | 每组包含 `id`、`title` 和 `links`。用 `title: ""` 显示无标题分组 |
+| `legalLinks` | 项目署名、许可证等链接。请保留 QuillStack 名称和项目地址 |
+
+每条链接包含 `id`、`label` 和 `href`。地址支持站内路径、相对路径、`#` 锚点、`?` 查询、HTTP(S)、`mailto` 和 `tel`。请勿使用其他协议、以 `//` 开头的地址或反斜杠。标签或地址为空的链接不会显示。
 
 #### 主题配置 (`theme`)
 
@@ -220,7 +258,7 @@ footer:
 
 | 字段 | 描述 |
 | --------------- | -------------- |
-| `siteUrl` | 用于 canonical 与站点元数据的正式站点域名 |
+| `siteUrl` | 静态构建必填，使用 HTTP(S) 域名根地址，例如 `https://blog.example.com` |
 | `ogImageGenerationLimit` | 构建时使用本地生成 OG 图的文章数量上限 |
 | `fallbackOgImage` | 本地生成图或封面不可用时的兜底分享图地址 |
 | `keywords` | SEO 关键词数组 |
@@ -266,7 +304,7 @@ sitemap:
 - 构建时脚本会自动读取 `content/settings.yaml`。
 - 当 `enabled` 为 `false` 时，会跳过 sitemap 生成。
 - 生成后的文件会写入 `out/sitemap.xml`，同时同步到 `public/sitemap.xml`。
-- 请将 `seo.siteUrl` 设置为你的正式线上域名，否则 sitemap 中会使用当前配置里的占位域名。
+- 即使关闭 sitemap，也请为 RSS 和规范链接填写正式站点根地址。该地址不能包含部署子目录、账号密码、查询串或片段。
 - `changefreq` 可选值说明：
   - `always`：几乎每次访问都可能变化
   - `hourly`：通常每小时更新

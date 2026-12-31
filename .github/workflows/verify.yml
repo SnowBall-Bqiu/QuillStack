@@ -1,0 +1,270 @@
+name: Full verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  QS_OFFLINE_OG: '1'
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  npm_config_registry: https://registry.npmjs.org
+  npm_config_replace_registry_host: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  frontend:
+    name: Node and builds / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    steps:
+      - if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run verify:sources
+      - name: Lint, formatting, both TypeScript projects and all Node tests
+        run: |
+          npm run check | tee node-results.txt
+          grep -Eq '^# pass [1-9][0-9]*' node-results.txt
+          grep -Eq '^# skipped 0' node-results.txt
+          grep -E '^# (tests|pass|skipped|fail) ' node-results.txt >> "$GITHUB_STEP_SUMMARY"
+      - run: npm run build
+      - run: npm run build:cms
+      - run: npm run build:template
+      - name: Public JSON and ZIP export
+        run: |
+          npm run source:convert -- --from local --output _qs/export.json
+          npm run source:convert -- --from json --input _qs/export.json --output _qs/export.zip
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: node-results-${{ runner.os }}
+          path: node-results.txt
+          retention-days: 7
+
+  backend:
+    name: Rust, SQLite, MySQL and migration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: disposable
+          MYSQL_ROOT_HOST: '%'
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pdisposable"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: rustup toolchain install 1.96.0 --profile minimal --component rustfmt,clippy
+      - run: rustup default 1.96.0
+      - run: cargo fmt --manifest-path services/cms/Cargo.toml --check
+      - run: cargo clippy --locked --manifest-path services/cms/Cargo.toml --all-targets -- -D warnings
+      - run: cargo build --locked --manifest-path services/cms/Cargo.toml
+      - name: Share this run's API with isolated browser jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-test-api
+          path: services/cms/target/debug/quillstack-cms
+          if-no-files-found: error
+          retention-days: 1
+      - run: npm run build:template
+      - name: Run every Rust test, including individually isolated database tests
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: bash .github/ci/backend.sh
+      - name: Record the frontend and Rust case inventory
+        run: npm run test:inventory
+      - name: Rehearse SQLite to MySQL and back
+        run: node .github/ci/migration.mjs
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-results
+          path: _qs/checks/
+          retention-days: 7
+
+  windows-api:
+    name: Rust / Windows
+    runs-on: windows-2025
+    timeout-minutes: 50
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: rustup toolchain install 1.96.0 --profile minimal
+      - run: cargo +1.96.0 test --locked --manifest-path services/cms/Cargo.toml
+      - run: cargo +1.96.0 test --locked --manifest-path services/cms/Cargo.toml tests::static_zod_checks_exported_legacy_configs -- --ignored --exact
+
+  deployment:
+    name: Docker deployment, persistence and CMS export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      COMPOSE_PROJECT_NAME: qs-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_PROFILES: static,cms
+      STATIC_PORT: '127.0.0.1:9002'
+      CMS_PORT: '127.0.0.1:9100'
+      CMS_SITE_URL: http://127.0.0.1:9100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Start both editions on disposable volumes
+        run: |
+          token=$(openssl rand -hex 32)
+          echo "::add-mask::$token"
+          echo "CMS_ADMIN_TOKEN=$token" >> "$GITHUB_ENV"
+          export CMS_ADMIN_TOKEN="$token"
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 180
+      - run: npm run verify:deployment -- --target static --url http://127.0.0.1:9002
+      - run: npm run verify:deployment -- --target cms --url "$CMS_SITE_URL" --site "$CMS_SITE_URL"
+      - name: Check persisted data, reader aliases and the full exported project
+        run: node .github/ci/deployment.mjs
+      - name: Build the CMS export using only its own sources
+        working-directory: _qs/ci-export
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm run build
+      - if: failure()
+        run: docker compose ps -a
+      - if: always()
+        run: docker compose down --volumes --remove-orphans
+
+  reader:
+    name: Reader, incremental, ISR and Cloud consent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Install isolated Playwright browsers
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qs-playwright" --no-save --no-audit --no-fund playwright@1.66.1
+          node "$RUNNER_TEMP/qs-playwright/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
+      - name: Check incremental reuse and reader navigation in all engines
+        run: node .github/ci/reader.mjs
+      - name: Check ISR publishing, refresh, withdrawal and URL reuse
+        run: npm run test:isr
+
+  umami:
+    name: Real Umami / ${{ matrix.image }}
+    needs: backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [postgresql-v2.20.2, 3.5.1]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_DB: umami
+          POSTGRES_PASSWORD: disposable
+        options: >-
+          --health-cmd="pg_isready -U ci -d umami"
+          --health-interval=3s --health-timeout=4s --health-retries=30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-test-api
+          path: services/cms/target/debug
+      - name: Start real tracking service on loopback
+        env:
+          VERSION: ${{ matrix.image }}
+          CI_NETWORK: ${{ job.services.postgres.network }}
+        run: |
+          chmod +x services/cms/target/debug/quillstack-cms
+          docker run -d --name ci-umami --network "$CI_NETWORK" -p 127.0.0.1:3300:3000 \
+            -e APP_SECRET="$(openssl rand -hex 32)" -e DATABASE_URL=postgresql://ci:disposable@postgres:5432/umami \
+            -e DISABLE_BOT_CHECK=1 -e DISABLE_TELEMETRY=1 -e DISABLE_UPDATES=1 -e NEXT_TELEMETRY_DISABLED=1 \
+            "ghcr.io/umami-software/umami:$VERSION"
+          curl -fsS --retry-all-errors --retry 40 --retry-delay 3 http://127.0.0.1:3300/api/heartbeat
+      - name: Install isolated Playwright browsers
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qs-playwright" --no-save --no-audit --no-fund playwright@1.66.1
+          node "$RUNNER_TEMP/qs-playwright/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
+      - name: Check static, CMS and ISR events against PostgreSQL
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: node .github/ci/umami.mjs
+      - if: always()
+        run: docker rm -f ci-umami || true
+
+  required:
+    name: Full verification complete
+    if: always()
+    needs: [frontend, backend, windows-api, deployment, reader, umami]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require all jobs to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "- \(.key) → \(.value.result)"' >> "$GITHUB_STEP_SUMMARY"
+          echo "$RESULTS" | jq -e 'length == 6 and all(.[]; .result == "success")'

@@ -1,0 +1,840 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QuillStack CMS 插件清单 1.0",
+  "description": "仅校验开发者清单。打包资源、版本、授权、路由冲突与执行限制另由宿主检查。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "version",
+    "publisher",
+    "apiVersion",
+    "requires",
+    "entry",
+    "assets",
+    "integrity",
+    "contributes",
+    "permissions",
+    "settingsSchema",
+    "dataVersion",
+    "limits",
+    "failurePolicy"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "$ref": "#/$defs/pluginId"
+    },
+    "name": {
+      "$ref": "#/$defs/title"
+    },
+    "version": {
+      "$ref": "#/$defs/version"
+    },
+    "publisher": {
+      "$ref": "#/$defs/title"
+    },
+    "apiVersion": {
+      "const": "1.0"
+    },
+    "requires": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "$ref": "#/$defs/pluginId"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/version"
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "declarative"
+      ],
+      "properties": {
+        "declarative": {
+          "const": true
+        },
+        "browser": {
+          "$ref": "#/$defs/asset"
+        },
+        "server": {
+          "$ref": "#/$defs/asset"
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/asset"
+      },
+      "maxItems": 128
+    },
+    "integrity": {
+      "type": "object",
+      "maxProperties": 128,
+      "propertyNames": {
+        "$ref": "#/$defs/asset"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "contributes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/contribution"
+      },
+      "maxItems": 64,
+      "minItems": 1
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "ui.public",
+          "ui.admin",
+          "config.read",
+          "config.write",
+          "storage.read",
+          "storage.write",
+          "events.published",
+          "events.withdrawn",
+          "draft.read",
+          "content.write",
+          "site.manage",
+          "network.request"
+        ]
+      },
+      "maxItems": 12
+    },
+    "settingsSchema": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/field"
+      }
+    },
+    "dataVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memoryMiB",
+        "cpuMillisPerSecond",
+        "timeoutMs",
+        "concurrency",
+        "queue",
+        "storageKiB"
+      ],
+      "properties": {
+        "memoryMiB": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "cpuMillisPerSecond": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3000
+        },
+        "concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "queue": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "storageKiB": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 512
+        }
+      }
+    },
+    "failurePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "onError",
+        "pauseAfter"
+      ],
+      "properties": {
+        "onError": {
+          "const": "skip"
+        },
+        "pauseAfter": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        }
+      }
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^https://",
+      "maxLength": 300
+    },
+    "changelog": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "migration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "renameSettings",
+        "renameStorage"
+      ],
+      "properties": {
+        "from": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "renameSettings": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "renameStorage": {
+          "type": "object",
+          "maxProperties": 64,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "contributes": {
+            "contains": {
+              "required": ["bindings"],
+              "properties": {
+                "bindings": { "required": ["alternate"] }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "permissions": { "contains": { "const": "config.read" } }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contributes": {
+            "contains": {
+              "properties": {
+                "point": {
+                  "enum": [
+                    "post.published",
+                    "post.withdrawn"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "entry": {
+            "required": [
+              "server"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contributes": {
+            "contains": {
+              "required": [
+                "view"
+              ],
+              "properties": {
+                "view": {
+                  "const": "frame"
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "entry": {
+            "required": [
+              "browser"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contributes": {
+            "contains": {
+              "required": [
+                "view"
+              ],
+              "properties": {
+                "view": {
+                  "const": "action"
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "entry": {
+            "required": [
+              "server"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contributes": {
+            "contains": {
+              "properties": {
+                "point": {
+                  "const": "site.frame"
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "entry": {
+            "required": [
+              "browser"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$"
+    },
+    "pluginId": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "asset": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\\.[a-zA-Z0-9]+$",
+      "maxLength": 180
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "field": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "title",
+            "default"
+          ],
+          "properties": {
+            "type": {
+              "const": "boolean"
+            },
+            "title": {
+              "$ref": "#/$defs/title"
+            },
+            "default": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "title",
+            "default",
+            "maxLength"
+          ],
+          "properties": {
+            "type": {
+              "const": "string"
+            },
+            "title": {
+              "$ref": "#/$defs/title"
+            },
+            "default": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "title",
+            "default",
+            "minimum",
+            "maximum"
+          ],
+          "properties": {
+            "type": {
+              "const": "integer"
+            },
+            "title": {
+              "$ref": "#/$defs/title"
+            },
+            "default": {
+              "type": "integer"
+            },
+            "minimum": {
+              "type": "integer"
+            },
+            "maximum": {
+              "type": "integer"
+            }
+          }
+        }
+      ]
+    },
+    "contribution": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "id",
+            "title",
+            "content",
+            "on",
+            "frequency",
+            "dismissible"
+          ],
+          "properties": {
+            "point": {
+              "const": "site.dialog"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "title": {
+              "$ref": "#/$defs/title"
+            },
+            "content": {
+              "$ref": "#/$defs/text"
+            },
+            "on": {
+              "enum": [
+                "home",
+                "post",
+                "page"
+              ]
+            },
+            "frequency": {
+              "enum": [
+                "session",
+                "once",
+                "daily"
+              ]
+            },
+            "dismissible": {
+              "const": true
+            },
+            "bindings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "$ref": "#/$defs/id"
+                },
+                "content": {
+                  "$ref": "#/$defs/id"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "id",
+            "title",
+            "content"
+          ],
+          "properties": {
+            "point": {
+              "const": "post.after"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "title": {
+              "$ref": "#/$defs/title"
+            },
+            "content": {
+              "$ref": "#/$defs/text"
+            },
+            "bindings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "$ref": "#/$defs/id"
+                },
+                "content": {
+                  "$ref": "#/$defs/id"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "id",
+            "asset",
+            "alt",
+            "placement",
+            "dismissible"
+          ],
+          "properties": {
+            "point": {
+              "const": "site.overlay"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "asset": {
+              "$ref": "#/$defs/asset"
+            },
+            "alt": {
+              "$ref": "#/$defs/title"
+            },
+            "placement": {
+              "enum": [
+                "top-left",
+                "top-right",
+                "bottom-left",
+                "bottom-right"
+              ]
+            },
+            "dismissible": {
+              "const": true
+            },
+            "bindings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "alt": {
+                  "$ref": "#/$defs/id"
+                },
+                "placement": {
+                  "$ref": "#/$defs/id"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "id",
+            "path",
+            "title",
+            "summary",
+            "content"
+          ],
+          "properties": {
+            "point": {
+              "const": "site.page"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "path": {
+              "type": "string",
+              "pattern": "^/[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)*$",
+              "maxLength": 160
+            },
+            "title": {
+              "$ref": "#/$defs/title"
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 280
+            },
+            "content": {
+              "$ref": "#/$defs/text"
+            },
+            "bindings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "$ref": "#/$defs/id"
+                },
+                "content": {
+                  "$ref": "#/$defs/id"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "id",
+            "effect",
+            "on"
+          ],
+          "properties": {
+            "point": {
+              "const": "site.effect"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "effect": {
+              "enum": [
+                "confetti",
+                "snow",
+                "sparkle"
+              ]
+            },
+            "on": {
+              "enum": [
+                "home",
+                "post",
+                "page"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "id",
+            "label",
+            "page"
+          ],
+          "properties": {
+            "point": {
+              "const": "admin.menu"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "label": {
+              "$ref": "#/$defs/title"
+            },
+            "page": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "id",
+            "title",
+            "view"
+          ],
+          "properties": {
+            "point": {
+              "const": "admin.page"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "title": {
+              "$ref": "#/$defs/title"
+            },
+            "view": {
+              "enum": [
+                "settings",
+                "frame",
+                "action"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "id",
+            "handler"
+          ],
+          "properties": {
+            "point": {
+              "const": "post.published"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "handler": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "id",
+            "handler"
+          ],
+          "properties": {
+            "point": {
+              "const": "post.withdrawn"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "handler": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "id",
+            "on",
+            "title"
+          ],
+          "properties": {
+            "point": {
+              "const": "site.frame"
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "title": {
+              "$ref": "#/$defs/title"
+            },
+            "placement": {
+              "const": "edge-right"
+            },
+            "alternate": {
+              "type": "boolean"
+            },
+            "on": {
+              "enum": [
+                "home",
+                "post",
+                "page"
+              ]
+            },
+            "bindings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "title": {
+                  "$ref": "#/$defs/id"
+                },
+                "alternate": {
+                  "$ref": "#/$defs/id"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

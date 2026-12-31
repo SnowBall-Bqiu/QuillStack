@@ -1,0 +1,9 @@
+{
+  "name": "quillstack-cms-dev",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.1.4",
+    "vite": "^7.3.8"
+  }
+}

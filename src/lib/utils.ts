@@ -14,6 +14,11 @@ export function cn(...inputs: ClassValue[]) {
 export function calculateReadingTime(content: string): number {
   if (!content) return 0;
 
+  const {chineseCount, englishCount} = countReadingUnits(content);
+  return Math.max(1, Math.round(chineseCount / 400 + englishCount / 200));
+}
+
+export function countReadingUnits(content: string) {
   // 匹配中文字符
   const chineseChars = content.match(/[\u4e00-\u9fa5]/g) || [];
   const chineseCount = chineseChars.length;
@@ -22,11 +27,14 @@ export function calculateReadingTime(content: string): number {
   const englishWords = content.match(/[a-zA-Z]+/g) || [];
   const englishCount = englishWords.length;
 
-  // 计算阅读时间（分钟）
-  const chineseMinutes = chineseCount / 400;
-  const englishMinutes = englishCount / 200;
-  const totalMinutes = chineseMinutes + englishMinutes;
+  return {chineseCount, englishCount};
+}
 
-  // 返回至少 1 分钟
-  return Math.max(1, Math.round(totalMinutes));
+export function defaultSlug(title:string, fallback:string) {
+  return title.normalize('NFC').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || fallback;
+}
+
+export function errorMessage(error:unknown, fallback='操作未完成，请检查输入后重试') {
+  return (error instanceof Error ? error.message : typeof error === 'string' ? error : '').trim() || fallback;
 }

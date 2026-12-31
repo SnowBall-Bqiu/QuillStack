@@ -1,0 +1,25 @@
+<style>
+  :root {color-scheme:light dark}
+  body {display:flex;align-items:center;gap:1rem;font:16px/1.6 system-ui}
+  button {border:1px solid;border-radius:.5rem;padding:.5rem 1rem;font:inherit;color:inherit;background:transparent}
+</style>
+<button type="button">开始计时</button><output>00:00</output>
+<script>
+  const button = document.querySelector('button');
+  let timer, start;
+  button.onclick = () => {
+    if (timer) { clearInterval(timer); timer=null; button.textContent='重新计时'; return; }
+    start=Date.now();
+    button.textContent='停止计时';
+    function update() {
+      const s=Math.floor((Date.now()-start)/1000);
+      document.querySelector('output').textContent=[Math.floor(s/60),s%60].map(x=>String(x).padStart(2,'0')).join(':');
+    }
+    update();
+    timer=setInterval(update,1000);
+  };
+  addEventListener('message',e=>{
+    if(e.source!==parent||e.data?.type!=='qs.theme'||!['light','dark'].includes(e.data.theme))return;
+    document.documentElement.style.colorScheme=e.data.theme;
+  });
+</script>

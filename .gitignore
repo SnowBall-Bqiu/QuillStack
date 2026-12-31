@@ -3,15 +3,37 @@ node_modules/
 
 # Next.js / build
 .next/
+.next-isr/
 out/
 dist/
 build/
-public/
+# Only generated static assets are disposable. Source media can live in any folder.
+/public/og/
+/public/_qs-images/
+/public/favicon.ico
+/public/rss.xml
+/public/sitemap.xml
+/public/search-index.json
+/media/
+services/cms/target/
+services/cms/*.db*
+services/cms/data/
+.taste-skill/
 _qs/
 # Production environment files
 .env
 .env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.pfx
+*.p12
+*.sqlite*
+*.db
+*.db-shm
+*.db-wal
 
 # Hosting / deployment
 .vercel/
@@ -58,3 +80,4 @@ storybook-static/
 # files
 CODE_ISSUE_SUMMARY.md
 DEVELOPMENT_PLAN.md
+/.agents

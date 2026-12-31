@@ -1,0 +1,33 @@
+name: 申请友链
+description: 提交站点资料，供站主审核
+title: '[友链] '
+body:
+  - type: markdown
+    attributes:
+      value: 这些资料会公开。请只填写站点公开信息，使用 HTTPS 地址，每项填写一行。
+  - type: input
+    id: name
+    attributes:
+      label: 站点名称
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: 站点网址
+      placeholder: https://blog.example.org/
+    validations:
+      required: true
+  - type: input
+    id: avatar
+    attributes:
+      label: 头像地址
+      placeholder: https://blog.example.org/avatar.png
+    validations:
+      required: true
+  - type: input
+    id: description
+    attributes:
+      label: 站点简介
+    validations:
+      required: true

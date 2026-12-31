@@ -1,4 +1,4 @@
-import type { Article, Category, SiteSettings } from './types';
+import type { Article, SiteSettings } from './types';
 
 // SEO 配置类型
 export interface SeoConfig {
@@ -71,7 +71,7 @@ export function getOgImageUrl(
     };
   }
 
-  if (shouldGenerateLocalOg(index, limit)) {
+  if (type === 'category' || shouldGenerateLocalOg(index, limit)) {
     return {
       local: true,
       url: `${siteUrl}/og/${type}-${slug}.jpg`,
@@ -134,8 +134,10 @@ export function getArticleOgImage(
 
 // 截断描述文本
 export function truncateDescription(description: string, maxLength: number = 160): string {
-  if (description.length <= maxLength) return description;
-  return description.slice(0, maxLength - 3).trim() + '...';
+  const chars = Array.from(description);
+  if (chars.length <= maxLength) return description;
+  if (maxLength <= 3) return '.'.repeat(Math.max(maxLength, 0));
+  return chars.slice(0, maxLength - 3).join('').trim() + '...';
 }
 
 // 生成页面标题
@@ -168,4 +170,20 @@ export function generateCanonicalUrl(baseUrl: string, path: string): string {
 // 判断是否为生产环境
 export function isProduction(): boolean {
   return process.env.NODE_ENV === 'production';
+}
+
+// Next replaces child metadata fields wholesale, including the RSS alternate.
+export function pageAlternates(settings: SiteSettings, path: string) {
+  const rss = settings.seo?.rss;
+  return {
+    canonical: buildUrl(getSiteUrl(settings), path),
+    ...(rss?.enabled === false ? {} : {
+      types: {
+        'application/rss+xml': [{
+          url: buildUrl(getSiteUrl(settings), '/rss.xml'),
+          title: rss?.title || settings.siteTitle + ' RSS',
+        }],
+      },
+    }),
+  };
 }

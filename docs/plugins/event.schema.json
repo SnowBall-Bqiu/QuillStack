@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "QuillStack CMS 文章事件 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "pluginId",
+    "requestId",
+    "eventId",
+    "siteId",
+    "event",
+    "contentId",
+    "contentVersion",
+    "occurredAt",
+    "deadline",
+    "handler"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "1.0"
+    },
+    "pluginId": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "eventId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "siteId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "event": {
+      "enum": [
+        "post.published",
+        "post.withdrawn"
+      ]
+    },
+    "contentId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contentVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "deadline": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "handler": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,47}$"
+    },
+    "config": {
+      "type": "object"
+    },
+    "storage": {
+      "type": "object"
+    }
+  }
+}

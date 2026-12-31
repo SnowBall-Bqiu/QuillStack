@@ -1,16 +1,18 @@
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import PostHeader from '@/components/site/PostHeader';
-import { getArticle } from '@/lib/data';
+import { getRoutedArticle } from '@/lib/data';
 
 export default async function ArticleRouteLayout({
   children,
   idOrSlug,
+  prefix = 'posts',
 }: {
   children: ReactNode;
   idOrSlug: string;
+  prefix?: 'post'|'posts';
 }) {
-  const article = await getArticle(idOrSlug);
+  const article = await getRoutedArticle(idOrSlug, prefix);
 
   if (!article) {
     notFound();
@@ -19,7 +21,7 @@ export default async function ArticleRouteLayout({
   return (
     <>
       <PostHeader article={article} />
-      <div className="relative z-10">{children}</div>
+      <div className="relative">{children}</div>
     </>
   );
 }

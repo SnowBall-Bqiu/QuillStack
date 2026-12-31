@@ -9,7 +9,7 @@ export default async function PostAliasLayout({
   params: Promise<{ idOrSlug: string }>;
 }) {
   return (
-    <ArticleRouteLayout idOrSlug={(await params).idOrSlug}>
+    <ArticleRouteLayout prefix="post" idOrSlug={(await params).idOrSlug}>
       {children}
     </ArticleRouteLayout>
   );

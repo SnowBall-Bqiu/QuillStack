@@ -1,36 +1,33 @@
-import { stat } from 'node:fs/promises';
 import {
   loadFriendLinks,
   loadSiteDocumentSync,
   loadSiteSettingsSync,
 } from '../src/lib/content-config';
-import { resolveArticleContentPath } from '../src/lib/article-content';
+import { readArticleBody } from '../src/lib/data';
+import { publishedArticles } from '../src/lib/publication';
 
 async function main() {
   const settings = loadSiteSettingsSync();
+  if (!settings.seo?.siteUrl) throw new Error('请在 content/settings.yaml 中填写 seo.siteUrl，静态构建需要站点公开地址。');
   const siteDoc = loadSiteDocumentSync();
   const friends = await loadFriendLinks();
-
-  for (const article of siteDoc.articles) {
-    const resolvedPath = resolveArticleContentPath(article.contentPath);
-    let fileStats;
-
-    try {
-      fileStats = await stat(resolvedPath);
-    } catch {
-      throw new Error(
-        `文章 "${article.title}" 的正文文件不存在：${article.contentPath}\n解析路径：${resolvedPath}`
-      );
+  const categories = new Set(settings.categories.map(({ id }) => id));
+  const visible = publishedArticles(siteDoc.articles);
+  for (const page of siteDoc.pages ?? []) await readArticleBody(page);
+  for (const [index, article] of siteDoc.articles.entries()) {
+    if (article.categoryId && !categories.has(article.categoryId)) {
+      console.warn(`content/sitedoc.yaml articles.${index}.categoryId：未知分类 ${article.categoryId}，按未分类展示`);
     }
-
-    if (!fileStats.isFile()) {
-      throw new Error(`文章 "${article.title}" 的 contentPath 不是文件：${article.contentPath}`);
+    try {
+      await readArticleBody(article);
+    } catch (error) {
+      throw new Error(`content/sitedoc.yaml articles.${index}.contentPath：文章「${article.title}」的正文文件 ${article.contentPath}`, { cause: error });
     }
   }
 
   console.log('✅ 内容配置校验通过');
   console.log(`   - settings.yaml: ${settings.categories.length} 个分类`);
-  console.log(`   - sitedoc.yaml: ${siteDoc.articles.length} 篇文章，正文文件均可读取`);
+  console.log(`   - sitedoc.yaml: ${siteDoc.articles.length} 篇文章，公开 ${visible.length} 篇`);
   console.log(`   - friends.yaml: ${friends.links.length} 个友链`);
 }
 

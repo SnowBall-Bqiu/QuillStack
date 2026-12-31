@@ -1,6 +1,13 @@
+import { createHash } from 'node:crypto';
+import { mapBounded } from '../src/lib/file-cache';
+import { articleLocale, readerIdentity } from '../src/lib/reader-locale';
+import { readerCategories } from '../src/lib/taxonomy';
 import fs from 'fs/promises';
 import path from 'path';
 import React from 'react';
+import sharp from 'sharp';
+import { publishedArticles } from '../src/lib/publication';
+import { renderOfflineCard } from './offline-og';
 import { ImageResponse } from '@vercel/og';
 import {
   loadSiteDocumentSync,
@@ -21,56 +28,26 @@ const defaultOgConfig = {
   tertiaryTextColor: '#64748b',
 };
 
-const DEFAULT_REMOTE_IMAGE_USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36';
-
-const remoteImageCache = new Map<string, Promise<string>>();
-
-function isRemoteImageUrl(src: string) {
-  return /^https?:\/\//i.test(src);
+// Download the optional avatar once, without depending on external services to finish a build.
+async function loadAvatar(src: string) {
+  let input: string | Buffer;
+  if (src.startsWith('/')) {
+    const root = await fs.realpath(path.resolve('public'));
+    input = await fs.realpath(path.resolve(root, '.' + decodeURIComponent(src.split(/[?#]/)[0])));
+    if (!input.startsWith(root + path.sep)) throw new Error('头像路径无效');
+  } else {
+    const response = await fetch(src, { signal: AbortSignal.timeout(5000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    input = Buffer.from(await response.arrayBuffer());
+  }
+  const bytes = await sharp(input).resize(160, 160, { fit: 'cover' }).png().toBuffer();
+  return `data:image/png;base64,${bytes.toString('base64')}`;
 }
 
-async function fetchRemoteImageAsDataUrl(src: string): Promise<string> {
-  const response = await fetch(src, {
-    headers: {
-      'User-Agent': DEFAULT_REMOTE_IMAGE_USER_AGENT,
-      Accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} ${response.statusText}`);
-  }
-
-  const contentType = response.headers.get('content-type')?.split(';')[0] ?? 'application/octet-stream';
-  const arrayBuffer = await response.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-
-  if (contentType === 'image/svg+xml') {
-    const svg = buffer.toString('utf-8').replace(/^\uFEFF/, '');
-    return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf-8').toString('base64')}`;
-  }
-
-  return `data:${contentType};base64,${buffer.toString('base64')}`;
-}
-
-async function resolveImageSrc(src: string): Promise<string> {
-  if (!isRemoteImageUrl(src)) {
-    return src;
-  }
-
-  if (!remoteImageCache.has(src)) {
-    remoteImageCache.set(
-      src,
-      fetchRemoteImageAsDataUrl(src).catch((error) => {
-        console.warn(`⚠️ 下载远程图片失败，回退到原始地址: ${src}`);
-        console.warn(error);
-        return src;
-      })
-    );
-  }
-
-  return remoteImageCache.get(src)!;
+async function writeCard(jsx: React.ReactElement, target: string) {
+  const image = new ImageResponse(jsx, { width: 1200, height: 630 });
+  const jpeg = await sharp(Buffer.from(await image.arrayBuffer())).jpeg({ quality: 90 }).toBuffer();
+  await fs.writeFile(target, jpeg);
 }
 
 // 获取 OG 配置（合并默认值）
@@ -82,7 +59,7 @@ function getOgConfig(settings: SiteSettings) {
 async function generateHomeOg(settings: SiteSettings, outputDir: string) {
   console.log('🏠 生成首页 OG 图片...');
   const ogConfig = getOgConfig(settings);
-  const authorAvatarSrc = await resolveImageSrc(settings.author.avatarUrl);
+  const authorAvatarSrc = settings.author.avatarUrl;
 
   const jsx = (
     <div
@@ -151,7 +128,7 @@ async function generateHomeOg(settings: SiteSettings, outputDir: string) {
           lineHeight: 1.5,
         }}
       >
-        {settings.siteDescription.slice(0, 100)}...
+        {Array.from(settings.siteDescription).slice(0, 100).join('')}...
       </p>
       <div
         style={{
@@ -177,13 +154,7 @@ async function generateHomeOg(settings: SiteSettings, outputDir: string) {
     </div>
   );
 
-  const image = new ImageResponse(jsx, {
-    width: 1200,
-    height: 630,
-  });
-
-  const buffer = await image.arrayBuffer();
-  await fs.writeFile(path.join(outputDir, 'home.jpg'), Buffer.from(buffer));
+  await writeCard(jsx, path.join(outputDir, 'home.jpg'));
   console.log('✅ 首页 OG 图片已生成');
 }
 
@@ -195,7 +166,7 @@ async function generateCategoryOg(
 ) {
   console.log(`📁 生成分类 "${category.name}" OG 图片...`);
   const ogConfig = getOgConfig(settings);
-  const authorAvatarSrc = await resolveImageSrc(settings.author.avatarUrl);
+  const authorAvatarSrc = settings.author.avatarUrl;
 
   const jsx = (
     <div
@@ -276,16 +247,7 @@ async function generateCategoryOg(
     </div>
   );
 
-  const image = new ImageResponse(jsx, {
-    width: 1200,
-    height: 630,
-  });
-
-  const buffer = await image.arrayBuffer();
-  await fs.writeFile(
-    path.join(outputDir, `category-${category.id}.jpg`),
-    Buffer.from(buffer)
-  );
+  await writeCard(jsx, path.join(outputDir, `category-${category.id}.jpg`));
   console.log(`✅ 分类 "${category.name}" OG 图片已生成`);
 }
 
@@ -298,7 +260,7 @@ async function generateArticleOg(
 ) {
   console.log(`📝 生成文章 "${article.title}" OG 图片...`);
   const ogConfig = getOgConfig(settings);
-  const authorAvatarSrc = await resolveImageSrc(settings.author.avatarUrl);
+  const authorAvatarSrc = settings.author.avatarUrl;
 
   const jsx = (
     <div
@@ -356,7 +318,7 @@ async function generateArticleOg(
             maxWidth: '1000px',
           }}
         >
-          {article.title.length > 40 ? article.title.slice(0, 40) + '...' : article.title}
+          {Array.from(article.title).length > 40 ? Array.from(article.title).slice(0, 40).join('') + '...' : article.title}
         </h1>
         <p
           style={{
@@ -367,7 +329,7 @@ async function generateArticleOg(
             lineHeight: 1.5,
           }}
         >
-          {article.excerpt.slice(0, 80)}...
+          {Array.from(article.excerpt).slice(0, 80).join('')}...
         </p>
       </div>
 
@@ -381,16 +343,7 @@ async function generateArticleOg(
     </div>
   );
 
-  const image = new ImageResponse(jsx, {
-    width: 1200,
-    height: 630,
-  });
-
-  const buffer = await image.arrayBuffer();
-  await fs.writeFile(
-    path.join(outputDir, `article-${article.slug}.jpg`),
-    Buffer.from(buffer)
-  );
+  await writeCard(jsx, path.join(outputDir, `article-${article.slug}.jpg`));
   console.log(`✅ 文章 "${article.title}" OG 图片已生成`);
 }
 
@@ -398,7 +351,7 @@ async function generateArticleOg(
 async function generateDefaultOg(settings: SiteSettings, outputDir: string) {
   console.log('🖼️ 生成默认 OG 图片...');
   const ogConfig = getOgConfig(settings);
-  const authorAvatarSrc = await resolveImageSrc(settings.author.avatarUrl);
+  const authorAvatarSrc = settings.author.avatarUrl;
 
   const jsx = (
     <div
@@ -437,64 +390,123 @@ async function generateDefaultOg(settings: SiteSettings, outputDir: string) {
     </div>
   );
 
-  const image = new ImageResponse(jsx, {
-    width: 1200,
-    height: 630,
-  });
-
-  const buffer = await image.arrayBuffer();
-  await fs.writeFile(path.join(outputDir, 'default.jpg'), Buffer.from(buffer));
+  await writeCard(jsx, path.join(outputDir, 'default.jpg'));
   console.log('✅ 默认 OG 图片已生成');
 }
 
-// 主函数
+type CachedCard = { input: string; output: string };
+const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
+
+async function cardCache(outputDir: string) {
+  const file = path.resolve('_qs','og-cache.json');
+  let old: Record<string, CachedCard> = {};
+  try { old = JSON.parse(await fs.readFile(file,'utf8')) || {}; } catch { /* first run or invalid cache */ }
+  const saved: Record<string, CachedCard> = Object.create(null);
+  const version = digest(JSON.stringify([
+    process.platform, process.arch, sharp.versions, process.env.QS_OG_CACHE_KEY, Intl.DateTimeFormat().resolvedOptions(),
+    digest(await fs.readFile(new URL('./generate-og.tsx',import.meta.url))),
+    digest(await fs.readFile(new URL('./offline-og.ts',import.meta.url))),
+  ]));
+  let reused = 0;
+  return {
+    async render(name: string, data: unknown, generate: () => Promise<void>) {
+      const input = digest(JSON.stringify([version, data]));
+      const target = path.join(outputDir, name);
+      const previous = old[name];
+      if (previous?.input === input && previous.output &&
+          await fs.readFile(target).then(digest).catch(() => '') === previous.output) {
+        saved[name] = previous;
+        reused++;
+        return;
+      }
+      await generate();
+      saved[name] = { input, output: digest(await fs.readFile(target)) };
+    },
+    async finish() {
+      await fs.mkdir(path.dirname(file),{recursive:true});
+      await fs.writeFile(file, JSON.stringify(saved));
+      return reused;
+    },
+  };
+}
+
 async function main() {
-  console.log('🚀 开始生成 OG 图片...\n');
-
-  const settings = loadSiteSettingsSync();
-  const articles = [...loadSiteDocumentSync().articles].sort(
-    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-  );
+  sharp.concurrency(Math.min(2, sharp.concurrency()));
+  const source = loadSiteSettingsSync();
+  const published = publishedArticles(loadSiteDocumentSync().articles);
+  const identity = readerIdentity(source);
+  const settings = { ...source, siteTitle:identity.title, siteDescription:identity.description,
+    author: {...source.author, name:identity.author}, categories: readerCategories(source.categories, published.map(a => a.categoryId)) };
+  const outputDir = path.resolve('public', 'og');
   const limit = settings.seo?.ogImageGenerationLimit ?? 10;
-
-  // 确保输出目录存在
-  const outputDir = path.join(process.cwd(), 'public', 'og');
+  const articles = published.slice(0, limit);
+  const categories = new Map(settings.categories.map((category) => [category.id, category]));
+  const keep = new Set([
+    ...articles.map((article) => `article-${article.slug}.jpg`),
+    ...settings.categories.map((category) => `category-${category.id}.jpg`),
+  ]);
   await fs.mkdir(outputDir, { recursive: true });
-
-  // 生成首页 OG
-  await generateHomeOg(settings, outputDir);
-
-  // 生成默认 OG
-  await generateDefaultOg(settings, outputDir);
-
-  // 为所有分类生成 OG（分类数量通常较少）
-  console.log(`\n📁 开始生成分类 OG 图片 (${settings.categories.length} 个)...`);
-  for (const category of settings.categories) {
-    await generateCategoryOg(settings, category, outputDir);
+  for (const file of await fs.readdir(outputDir, { withFileTypes: true })) {
+    if (file.isFile() && /^(article|category)-.+\.jpg$/.test(file.name) && !keep.has(file.name)) {
+      await fs.rm(path.join(outputDir, file.name));
+    }
   }
 
-  // 为前 N 篇文章生成 OG
-  const articlesToGenerate = articles.slice(0, limit);
-  console.log(`\n📝 开始生成文章 OG 图片 (${articlesToGenerate.length} 篇, 限制: ${limit})...`);
-
-  const categoriesMap = new Map(settings.categories.map((c) => [c.id, c.name]));
-
-  for (const article of articlesToGenerate) {
-    const categoryName = article.categoryId
-      ? categoriesMap.get(article.categoryId) || null
-      : null;
-    await generateArticleOg(settings, article, categoryName, outputDir);
+  const cache = await cardCache(outputDir);
+  const style = getOgConfig(settings);
+  const localArticle = (article: ArticleMetadata) => readerIdentity(source, articleLocale(source.i18n, article.slug));
+  async function renderOffline() {
+    const cards: Array<Parameters<typeof renderOfflineCard>[1]> = [
+      { filename: 'home.jpg', label: settings.header.title, title: settings.siteTitle,
+        description: settings.siteDescription, footer: style.slogan },
+      { filename: 'default.jpg', label: settings.author.name, title: settings.siteTitle,
+        description: style.slogan, footer: settings.header.title },
+    ];
+    for (const category of settings.categories) {
+      cards.push({
+        filename: `category-${category.id}.jpg`, label: settings.siteTitle,
+        title: category.name, description: identity.language === 'en' ? 'Categories' : '文章分类', footer: style.slogan, accent: category.color,
+      });
+    }
+    for (const article of articles) {
+      const category = categories.get(article.categoryId ?? '');
+      const post = localArticle(article);
+      cards.push({
+        filename: `article-${article.slug}.jpg`, label: post.title,
+        title: article.title, description: article.excerpt, accent: category?.color,
+        footer: [post.author, category?.name, article.publishedAt.slice(0, 10)].filter(Boolean).join('  ·  '),
+      });
+    }
+    await mapBounded(cards,2,card => cache.render(card.filename, ['offline',card,style],
+      () => renderOfflineCard(outputDir, card, style)));
   }
-
-  console.log(`\n✨ OG 图片生成完成！`);
-  console.log(`   - 首页: 1 张`);
-  console.log(`   - 默认: 1 张`);
-  console.log(`   - 分类: ${settings.categories.length} 张`);
-  console.log(`   - 文章: ${articlesToGenerate.length} 张 (超出限制的使用原有图片)`);
-  console.log(`\n📂 输出目录: ${outputDir}`);
+  if (process.env.QS_OFFLINE_OG === '1') {
+    console.log('QS_OFFLINE_OG=1，跳过远程头像和字体，使用系统字体生成分享图');
+    await renderOffline();
+  } else {
+    try {
+      settings.author.avatarUrl = await loadAvatar(settings.author.avatarUrl);
+      const common = digest(JSON.stringify([settings,style]));
+      await cache.render('home.jpg',common,() => generateHomeOg(settings,outputDir));
+      await cache.render('default.jpg',common,() => generateDefaultOg(settings,outputDir));
+      await mapBounded(settings.categories,2,category =>
+        cache.render(`category-${category.id}.jpg`,common,() => generateCategoryOg(settings, category, outputDir)));
+      await mapBounded(articles,2,article => {
+        const category = categories.get(article.categoryId ?? '');
+        const post = localArticle(article);
+        const localized = {...settings,siteTitle:post.title,author:{...settings.author,name:post.author}};
+        return cache.render(`article-${article.slug}.jpg`, [common,article,post],
+          () => generateArticleOg(localized, article, category?.name ?? null, outputDir));
+      });
+    } catch (error) {
+      console.warn('分享图资源不可用，改用系统字体生成', (error as Error).message);
+      await renderOffline();
+    }
+  }
+  console.log('已生成 %d 张分享图，其中 %d 张文章图片，复用 %d 张', keep.size + 2, articles.length, await cache.finish());
 }
 
 main().catch((error) => {
-  console.error('❌ 生成 OG 图片时出错:', error);
-  process.exit(1);
+  console.error('分享图生成失败', error);
+  process.exitCode = 1;
 });

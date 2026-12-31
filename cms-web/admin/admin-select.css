@@ -1,0 +1,106 @@
+.qs-admin .admin-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: var(--qs-control-height);
+  padding: 6px 10px;
+  border: 1px solid var(--qs-hair);
+  border-radius: var(--qs-control-radius);
+  background: var(--qs-paper);
+  color: var(--qs-ink);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: start;
+  & > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  & > svg { color: var(--qs-muted) }
+  &:not(:disabled):active { transform: none }
+  &:not(:disabled):hover { border-color: color-mix(in srgb, var(--qs-muted) 36%, var(--qs-hair)) }
+  &:is(:focus-visible, [data-state=open]) { border-color: var(--qs-highlight) }
+  &[data-state=open] > svg { color: var(--qs-active); transform: rotate(180deg) }
+}
+
+/* Keep the Radix form event proxy out of grid and label layouts. */
+.qs-admin .admin-select + select[aria-hidden=true] { display: none }
+
+.admin-select-menu {
+  --select-lift: 0px;
+  --select-fold: inset(0 0 calc(100% - var(--radix-select-trigger-height)) round var(--qs-control-radius));
+  z-index: 100;
+  border: 1px solid var(--qs-highlight);
+  border-radius: var(--qs-control-radius);
+  background: var(--qs-paper);
+  color: var(--qs-ink);
+  font: 13px/1.5 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  user-select: none;
+  &[data-state=closed] { pointer-events: none }
+  & [role=group] { border-bottom: 1px solid var(--qs-hair); padding-bottom: 5px; margin-bottom: 5px }
+  & [role=group]:last-child { border: none; padding-bottom: 0; margin-bottom: 0 }
+}
+.admin-select-menu.admin-select-viewport, .admin-select-menu .admin-select-viewport {
+  padding-block: 4px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--qs-hair) transparent;
+}
+.admin-select-menu .admin-select-viewport::-webkit-scrollbar { display: block }
+
+/* Match the single-select trigger. The separate multi-select has its own anchor. */
+.admin-select-list {
+  width: var(--radix-select-trigger-width);
+  max-height: min(23rem, var(--radix-select-content-available-height));
+  overflow: hidden;
+  &[data-icon-only] {
+    width: 9rem;
+    --select-fold: inset(0 0 calc(100% - var(--radix-select-trigger-height)) calc(100% - var(--radix-select-trigger-width)) round var(--qs-control-radius));
+  }
+}
+
+.admin-select-label { padding: 5px 10px; color: var(--qs-muted); font-size: 12px; font-weight: 550 }
+.admin-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  margin-inline: 4px;
+  padding: 6px;
+  border-radius: var(--qs-small-radius);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  outline: none;
+  & svg { display: block; flex: none }
+  & > svg + span { flex: 1 }
+  &[data-state=checked] { background: var(--qs-selected); color: var(--qs-active); font-weight: 550 }
+  &[data-highlighted]:not([data-state=checked]) { background: var(--qs-hover); color: var(--qs-ink) }
+  &[data-disabled] { opacity: .48; cursor: default }
+}
+@media (pointer: coarse) {
+  .admin-select-option { min-height: 44px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-select > svg { transition: transform var(--qs-fast) var(--qs-motion), color var(--qs-fast) }
+  .admin-select-menu[data-state=open] { animation: admin-select-expand var(--qs-panel-time) var(--qs-motion) }
+  .admin-select-menu[data-state=closed] { animation: admin-select-collapse var(--qs-fast) cubic-bezier(.32,0,.36,1) both }
+}
+@keyframes admin-select-expand {
+  from {
+    transform: translateY(var(--select-lift));
+    clip-path: var(--select-fold);
+  }
+  to {
+    transform: translateY(0);
+    clip-path: inset(0 0 0 round var(--qs-control-radius));
+  }
+}
+@keyframes admin-select-collapse {
+  from { clip-path: var(--select-start, inset(0 0 0 round var(--qs-control-radius))) }
+  55% { opacity: 1 }
+  to {
+    transform: translateY(var(--select-lift));
+    clip-path: var(--select-fold);
+    opacity: 0;
+  }
+}

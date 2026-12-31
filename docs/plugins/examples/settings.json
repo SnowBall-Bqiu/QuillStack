@@ -1,0 +1,60 @@
+{
+  "$schema": "../manifest.schema.json",
+  "id": "example.preferences",
+  "name": "插件设置表单",
+  "version": "1.0.0",
+  "publisher": "QuillStack 示例",
+  "apiVersion": "1.0",
+  "requires": {},
+  "entry": {
+    "declarative": true
+  },
+  "assets": [],
+  "integrity": {},
+  "contributes": [
+    {
+      "point": "admin.menu",
+      "id": "settings-link",
+      "label": "阅读偏好",
+      "page": "settings"
+    },
+    {
+      "point": "admin.page",
+      "id": "settings",
+      "title": "阅读偏好",
+      "view": "settings"
+    }
+  ],
+  "permissions": [
+    "ui.admin",
+    "config.read",
+    "config.write"
+  ],
+  "settingsSchema": {
+    "show-date": {
+      "type": "boolean",
+      "title": "显示日期",
+      "default": true
+    },
+    "limit": {
+      "type": "integer",
+      "title": "每页条数",
+      "default": 10,
+      "minimum": 1,
+      "maximum": 50
+    }
+  },
+  "dataVersion": 1,
+  "limits": {
+    "memoryMiB": 32,
+    "cpuMillisPerSecond": 100,
+    "timeoutMs": 500,
+    "concurrency": 1,
+    "queue": 8,
+    "storageKiB": 0
+  },
+  "failurePolicy": {
+    "onError": "skip",
+    "pauseAfter": 3
+  }
+}

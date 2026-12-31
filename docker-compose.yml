@@ -1,0 +1,88 @@
+services:
+  static:
+    profiles: [static]
+    image: quillstack-static:local
+    build:
+      context: .
+      target: static
+    ports: ["${STATIC_PORT:-9002}:80"]
+  web:
+    profiles: [cms]
+    image: quillstack-web:local
+    build:
+      context: .
+      target: cms
+    ports: ["${CMS_PORT:-9100}:80"]
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+  template:
+    profiles: [cms]
+    image: quillstack-template:local
+    build:
+      context: .
+      target: template
+    volumes:
+      - templates:/templates
+  api:
+    profiles: [cms]
+    restart: unless-stopped
+    stop_signal: SIGINT
+    stop_grace_period: 30s
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    pids_limit: 192
+    image: quillstack-api:local
+    build:
+      context: ./services/cms
+    depends_on:
+      template:
+        condition: service_completed_successfully
+    # /readyz is intentionally unavailable until a new site is initialized.
+    # Debian's bash can probe HTTP without adding a package to the API image.
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8787;
+          printf 'GET /healthz HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
+          grep -Eq '^HTTP/[0-9.]+ 200 ' <&3
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    environment:
+      CMS_ADMIN_TOKEN: "${CMS_ADMIN_TOKEN:-}"
+      CMS_SITE_URL: "${CMS_SITE_URL:-http://localhost:9100}"
+      CMS_PUBLIC_API_URL: "${CMS_PUBLIC_API_URL:-${CMS_API_URL:-}}"
+      CMS_ALLOWED_ORIGINS: "${CMS_ALLOWED_ORIGINS:-}"
+      CMS_SEED_CONTENT: "${CMS_SEED_CONTENT:-true}"
+      CMS_CACHE_MB: "${CMS_CACHE_MB:-32}"
+      CMS_PLUGIN_SITE_ID: "${CMS_PLUGIN_SITE_ID:-default}"
+      CMS_PLUGIN_SAFE_MODE: "${CMS_PLUGIN_SAFE_MODE:-0}"
+      CMS_PLUGIN_GET_URLS: "${CMS_PLUGIN_GET_URLS:-}"
+      CMS_CONTENT_DIR: /site/content
+      CMS_TEMPLATE_FILE: /templates/template.zip
+      CMS_MAIL_ENDPOINT: "${CMS_MAIL_ENDPOINT:-}"
+      CMS_MAIL_TOKEN: "${CMS_MAIL_TOKEN:-}"
+      CMS_MAIL_FROM: "${CMS_MAIL_FROM:-}"
+      CMS_MEDIA_DIR: "${CMS_MEDIA_DIR:-/data/media}"
+      DATABASE_URL: "${DATABASE_URL:-sqlite:///data/cms.db?mode=rwc}"
+      CMS_CACHE_ENABLED: "${CMS_CACHE_ENABLED:-false}"
+      REDIS_URL: "${REDIS_URL:-}"
+    volumes:
+      - cms-data:/data
+      - ./content:/site/content:ro
+      - ./public:/site/public:ro
+      - templates:/templates:ro
+volumes:
+  cms-data:
+  templates:

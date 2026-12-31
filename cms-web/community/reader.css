@@ -1,0 +1,58 @@
+.qs-reader {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.qs-reader .qs-reader-panel, .qs-reader.qs-reader-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: clamp(18px, 4vw, 32px);
+  border: 1px solid hsl(var(--border));
+  border-radius: 12px;
+  background: hsl(var(--card));
+}
+.qs-reader {
+  & .qs-inline, & .qs-metric, & .qs-like, & .qs-link, & .qs-light, & .primary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  & .qs-inline { gap: 10px 16px; min-width: 0 }
+  & .qs-like { max-width: 100% }
+  & .qs-inline > :last-child:not(:first-child) { margin-left: auto }
+  & .qs-inline-account { display: grid; gap: 14px; padding-block: 16px; border-block: 1px solid hsl(var(--border)) }
+  & .qs-inline-account .qs-account { max-width: 400px }
+  & .primary, & .qs-light {
+    padding: 8px 16px;
+    min-height: 40px;
+    border-radius: 9px;
+    justify-content: center;
+    font-weight: 600;
+  }
+  & .primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)) }
+  & .qs-light { border: 1px solid hsl(var(--border)) }
+  & .qs-light[aria-pressed=true] { background: hsl(var(--primary)/.2); border-color: hsl(var(--primary)) }
+  & .qs-link { min-height: 36px; text-decoration: underline; text-underline-offset: 4px }
+  & .qs-light:not(:disabled):hover { background: hsl(var(--muted)) }
+  & .primary:not(:disabled):hover, & .qs-link:hover { opacity: .8 }
+  & button:disabled { opacity: .5; cursor: default }
+  & label { display: grid; min-width: 0; gap: 7px; font-weight: 550 }
+  & .qs-account fieldset { display: grid; gap: 16px; min-width: 0 }
+  & input, & textarea {
+    padding: 10px 12px;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--background));
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 400;
+  }
+  & input[type=hidden] { display: none }
+  & :is(a,button,input,textarea):focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px }
+  & [role=alert] { color: #b33425 }
+  & .muted, & small, & time, & .qs-metric { color: hsl(var(--muted-foreground)); font-size: 14px; font-weight: 400 }
+  & :is(ol,li,textarea) { scroll-margin-top: 100px; min-width: 0 }
+}
+.dark .qs-reader [role=alert] { color: #ff9e8e }

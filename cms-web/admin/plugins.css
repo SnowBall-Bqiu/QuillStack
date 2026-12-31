@@ -1,0 +1,125 @@
+.qs-admin aside nav:has(.qs-plugin-links) { overflow-y: auto; min-height: 0; padding: 3px }
+.qs-admin .qs-plugin-links {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--qs-hair);
+  margin-top: 8px;
+  padding-top: 12px;
+  & small { padding: 0 14px 4px }
+  & button { min-width: 0 }
+  & svg { flex: none }
+  & button span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+}
+.qs-admin .qs-plugins {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--qs-ink);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  & .title-row { margin: 0 }
+  & .pg-box, & .pg-info, & .pg-proposal { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) }
+  & .pg-box { padding: 16px }
+  & .pg-box h2 { font-size: 13px; font-weight: 550 }
+  & .pg-box h1 { font-size: 16px }
+  & .pg-box > .pg-between:first-child:not(:only-child) {
+    background: var(--qs-panel);
+    padding: 8px 12px 12px;
+    margin: -16px -16px 0;
+  }
+  & .pg-between small { margin-top: 3px }
+  & .pg-info { max-width: 880px }
+  & .pg-frame { display: block; width: 100%; height: clamp(260px, 52vh, 620px); border: 1px solid var(--qs-hair); border-radius: var(--qs-control-radius) }
+  & .pg-overlay, & .pg-sample {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    position: relative;
+    min-height: 220px;
+    padding: 16px;
+    border: 1px solid var(--qs-hair);
+    background: var(--qs-panel);
+    border-radius: var(--qs-control-radius);
+  }
+  & .pg-overlay > :first-child { position: absolute; max-width: 80px; max-height: 80px; object-fit: contain }
+  & .pg-overlay[data-corner^=top] > :first-child { top: 12px }
+  & .pg-overlay[data-corner^=bottom] > :first-child { bottom: 12px }
+  & .pg-overlay[data-corner$=left] > :first-child { left: 12px }
+  & .pg-overlay[data-corner$=right] > :first-child { right: 12px }
+  & .pg-overlay small { text-align: center }
+  & .pg-sample > div { width: min(100%, 460px); background: var(--qs-paper); margin-inline: auto; padding: 20px; border-radius: var(--radius) }
+  & .pg-sample p { margin-top: 12px; max-height: 320px; overflow: auto }
+  & .pg-between, & .pg-tools, & .pg-check, & .pg-extension { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 10px }
+  & .pg-between { justify-content: space-between }
+  & .pg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px }
+  & fieldset { min-width: 0 }
+  & .pg-check { padding: 8px 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; cursor: pointer }
+  & .pg-check code { color: var(--qs-muted); font-weight: normal; font-size: 12px }
+  & .pg-tools > label { max-width: 100% }
+  & .pg-tools > button { align-self: flex-end }
+  & .pg-box > details, & .pg-extension { margin: 0; padding-top: 10px; border-top: 1px solid var(--qs-hair) }
+  & .pg-box > .pg-between + details { padding-top: 0; border-top: 0 }
+  & .pg-extension { margin-top: 8px }
+  & .pg-extension p { width: 100%; max-height: 180px; overflow: auto }
+  & .pg-info details { margin-bottom: 0 }
+  & details > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 24px;
+    list-style: none;
+    font-size: 13px;
+    padding: 2px 0;
+    transition: color .16s ease;
+  }
+  & details > summary::-webkit-details-marker { display: none }
+  & details > summary::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(-45deg);
+    transition: transform .16s ease;
+  }
+  & details[open] > summary::before { transform: rotate(45deg) }
+  & details[open] > summary, & details > summary:is(:hover, :focus-visible) { color: var(--qs-active) }
+  & details[open] > :not(summary) { margin-top: 12px; animation: pg-reveal .18s ease-out both }
+  & pre {
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 14px;
+    max-height: 320px;
+    background: var(--qs-panel);
+    border-radius: var(--qs-small-radius);
+    font-size: 12px;
+  }
+  & .pg-alert, & .pg-proposal {
+    background: color-mix(in srgb, var(--qs-accent) 8%, var(--qs-paper));
+    border: 1px solid color-mix(in srgb, var(--qs-accent) 25%, transparent);
+    padding: 14px;
+    border-radius: var(--qs-control-radius);
+  }
+  & [role=status] { color: var(--qs-active) }
+  & .pg-tools .outline { white-space: normal; height: auto; min-height: 32px; max-width: 100% }
+}
+@keyframes pg-reveal { from { opacity: .25; transform: translateY(-3px) } to { opacity: 1; transform: none } }
+@media(max-width: 740px) {
+  .qs-admin .qs-plugins {
+    gap: 12px;
+    & .pg-box { padding: 12px }
+    & .pg-box > .pg-between:first-child:not(:only-child) { margin: -12px -12px 0 }
+    & .pg-grid { grid-template-columns: minmax(0, 1fr) }
+    & .pg-check { padding: 10px 0 }
+    & .pg-check code { display: block }
+    & details > summary { min-height: 30px }
+  }
+}
+@media(prefers-reduced-motion: reduce) {
+  .qs-admin .qs-plugins {
+    & details[open] > :not(summary) { animation: none }
+    & details > summary, & details > summary::before { transition: none }
+  }
+}

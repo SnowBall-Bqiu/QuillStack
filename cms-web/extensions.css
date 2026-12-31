@@ -1,0 +1,45 @@
+.qs-extension-panel, .qs-announcement {
+  color:hsl(var(--foreground));background:hsl(var(--card));padding:24px;
+  border:1px solid hsl(var(--border));border-radius:12px;overflow-wrap:anywhere;
+  width:min(100%,64rem);margin-inline:auto;
+}
+body>.qs-extension-panel, #app>.qs-extension-panel {margin-bottom:32px}
+.qs-extension-panel h2,.qs-announcement h2 {font-size:18px;font-weight:650;margin-bottom:12px}
+.qs-announcement {width:min(460px,calc(100% - 36px));margin:auto;box-shadow:0 10px 50px #0002}
+.qs-announcement p {white-space:pre-wrap}
+.qs-announcement form {float:right}
+.qs-announcement form button,.qs-decoration button {display:grid;place-items:center;width:32px;height:32px;border-radius:50%}
+.qs-announcement button:hover {background:hsl(var(--muted))}
+.qs-announcement::backdrop {background:#16171b7a}
+.qs-decoration {position:fixed;z-index:21;width:clamp(58px,8vw,94px);pointer-events:none}
+.qs-decoration:is(.bottom-left,.bottom-right) {bottom:calc(100px + 118px * var(--qs-slot))}
+.qs-decoration:is(.top-left,.top-right) {top:calc(120px + 118px * var(--qs-slot))}
+.qs-decoration:is(.bottom-right,.top-right) {right:12px}
+.qs-decoration:is(.bottom-left,.top-left) {left:12px}
+.qs-decoration img {display:block;width:100%;height:auto;max-height:94px;object-fit:contain;animation:qs-float 4s ease-in-out infinite}
+.qs-decoration button {position:absolute;right:-4px;top:-22px;pointer-events:auto;background:hsl(var(--card));border:1px solid hsl(var(--border));z-index:1}
+.qs-particles {position:fixed;pointer-events:none;inset:0;overflow:hidden;z-index:12}
+.qs-particles i {position:absolute;top:-14px;width:7px;height:10px;background:hsl(var(--primary));animation:qs-drop 4s linear both}
+.qs-particles.confetti i:nth-child(even) {background:#58ad98}
+.qs-particles.snow i {background:#ebf4fe;border:1px solid #91a4bf70;border-radius:50%;height:7px}
+.qs-particles.sparkle i {border-radius:50%;box-shadow:0 0 10px #ffc64a;animation-name:qs-spark}
+@keyframes qs-float {50%{transform:translateY(-5px)}}
+@keyframes qs-drop {to{transform:translate(36px,104vh) rotate(310deg)}}
+@keyframes qs-spark {from{transform:translateY(100vh) scale(.5);opacity:0}50%{opacity:1}to{transform:translateY(20vh);opacity:0}}
+@media(prefers-reduced-motion:reduce){.qs-particles{display:none}.qs-decoration img{animation:none}}
+
+/* A single bounded edge slot. The host owns the close control and hit area. */
+.qs-edge-frame {
+  position:fixed; z-index:21; right:0; top:52%; transform:translateY(-50%);
+  width:clamp(64px,6vw,86px); aspect-ratio:210 / 248;
+}
+.qs-edge-frame iframe {display:block; width:100%; height:100%; border:0; background:transparent}
+.qs-edge-frame button {
+  position:absolute; right:5px; bottom:100%; border:1px solid hsl(var(--border));
+  color:hsl(var(--foreground)); background:hsl(var(--card)); border-radius:50%;
+  width:26px; height:26px; display:grid; place-items:center; opacity:0; pointer-events:none;
+}
+.qs-edge-frame:is(:hover,:focus-within,[data-engaged=true]) button,.qs-edge-frame button:focus-visible {opacity:1;pointer-events:auto}
+@media (max-width:640px) { .qs-edge-frame {width:55px} .qs-edge-frame button {width:32px;height:32px} }
+@media (prefers-reduced-motion:no-preference) { .qs-edge-frame button {transition:opacity .14s} }
+@media print { .qs-edge-frame {display:none} }

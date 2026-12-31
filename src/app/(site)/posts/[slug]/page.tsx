@@ -9,9 +9,8 @@ type PostPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export const dynamicParams = false;
-
 export async function generateStaticParams() {
+  if (process.env.QS_NEXT_MODE === 'isr') return [];
   return ensureStaticArticleRouteSegments(await getPostsArticleRouteSegments())
     .map((slug) => ({ slug }));
 }
