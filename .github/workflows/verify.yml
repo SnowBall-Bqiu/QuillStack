@@ -52,8 +52,10 @@ jobs:
         run: |
           npm run check | tee node-results.txt
           grep -Eq '^# pass [1-9][0-9]*' node-results.txt
-          grep -Eq '^# skipped 0' node-results.txt
-          grep -E '^# (tests|pass|skipped|fail) ' node-results.txt >> "$GITHUB_STEP_SUMMARY"
+          for result in fail cancelled skipped todo; do
+            grep -Eq "^# $result 0[[:space:]]*$" node-results.txt
+          done
+          grep -E '^# (tests|pass|skipped|fail|cancelled|todo) ' node-results.txt >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
       - run: npm run build:cms
       - run: npm run build:template
@@ -112,6 +114,10 @@ jobs:
         run: npm run test:inventory
       - name: Rehearse SQLite to MySQL and back
         run: node .github/ci/migration.mjs
+      - name: Restore cold backups and upgrade old indexes on isolated copies
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: node .github/ci/recovery.mjs
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

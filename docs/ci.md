@@ -6,8 +6,8 @@
 
 | 任务 | 范围 |
 | --- | --- |
-| Node and builds | 在 Linux 和 Windows 使用锁文件安装依赖。检查源码、格式、双端类型、所有 Node 用例和跳过数量，再构建静态站、CMS 前端、模板及公开 JSON 和 ZIP。 |
-| Rust, SQLite, MySQL and migration | 运行 rustfmt、Clippy、默认测试和逐项独立测试。每项 MySQL 测试使用新的空库，按名称比对已注册和实际通过的 Rust 用例。真实 API 演练 SQLite → MySQL → SQLite、损坏包、过期快照、私有草稿、媒体、统计配置及重启。 |
+| Node and builds | 在 Linux 和 Windows 使用锁文件安装依赖。检查源码、格式、双端类型和所有 Node 用例，有失败、跳过、取消或待办用例时阻止通过，再构建静态站、CMS 前端、模板及公开 JSON 和 ZIP。 |
+| Rust, SQLite, MySQL and migration | 运行 rustfmt、Clippy、默认测试和逐项独立测试。每项 MySQL 测试使用新的空库，按名称比对已注册和实际通过的 Rust 用例。真实 API 演练 SQLite → MySQL → SQLite、损坏包、过期快照、私有草稿、媒体、统计配置及重启。另对两个引擎执行独立的停机备份恢复和索引升级。 |
 | Rust / Windows | 在 Windows 构建并运行 Rust 常规和旧配置兼容用例。 |
 | Docker deployment | 在独立项目和卷运行静态站、CMS 和 API。验证就绪状态、旧链接、资源和访问边界，重建 API 容器，检查草稿和持久数据。解压 CMS 导出的完整工程，重新安装依赖、检查类型并构建。 |
 | Reader | 用 Chromium、Firefox、WebKit 检查读者页面、禁用脚本、浏览器后退、Umami Cloud 模拟授权与撤回。另检查增量复用和真实 Next.js ISR 更新与撤稿。 |
@@ -15,6 +15,10 @@
 | Real Umami | 分别启动临时 PostgreSQL 和自托管 v2.20.2、v3.5.1。三个浏览器访问静态、CMS、ISR 以及 CMS 互动流程，逐项对照真实入库事件及页面路径，检查查询串与撤回行为。 |
 
 工作流以只读仓库权限运行。测试夹具只写入临时运行器的检出副本和独立服务，默认站点需要至少一篇公开文章用于阅读和统计交互。运行时不需要生产数据库、Umami 账号或部署密钥。自托管统计测试允许自动化浏览器，Cloud 场景拦截上报。生产站点的域名、代理和真实云端收数请按 [Umami 指南](umami.md) 单独核对。
+
+## 如何验证数据恢复
+
+[公开内容迁移](../.github/ci/migration.mjs)核对导出的正文、公开媒体与配置，确认私有草稿没有进入公开 ZIP。[整站恢复测试](../.github/ci/recovery.mjs)先通过 API 写入站主、读者、修订、私有草稿和附件、点赞及已批与待审评论。API 停机后复制 SQLite 目录或将 MySQL 逻辑备份导入同引擎的新空库，并复制媒体目录。只在恢复副本上模拟旧索引标记，检查升级后和再次重启后两个角色均能登录、公开数据完整、私有内容对访客不可见。此项使用当前 API 的索引升级代码。实际跨版本发布前，还应按[升级与恢复流程](release-runbook.md)用对应旧版本和备份副本演练。
 
 ## 跟踪和排查
 
