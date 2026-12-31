@@ -100,7 +100,9 @@ async function track(browser, origin, tag) {
     await delay(250);
     await page.goto(origin + '/archives');
     await wait(3);
-    await page.getByRole('button', { name: '阅读设置', exact: true }).first().click();
+    await page.waitForFunction(() => !!document.documentElement.dataset.qsReading);
+    await page.locator('button[data-theme-switch]:visible').first().click();
+    await page.getByRole('menuitem', { name: /^(阅读设置|Reading settings)$/ }).click();
     await page.getByLabel('允许访问统计').uncheck();
     await page.waitForFunction(
       () => !window.umami && !document.querySelector('script[data-website-id]'),

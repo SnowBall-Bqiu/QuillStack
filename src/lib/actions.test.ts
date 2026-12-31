@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -58,7 +58,8 @@ test('publish and schedule preserve annotations, extra fields, raw tag order and
 });
 
 test('state changes never overwrite a body, empty public draft or locked index', async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'qs-status-'));
+  // Use the same canonical parent as the CLI, including Windows short TEMP paths.
+  const dir = await mkdtemp(path.join(await realpath(tmpdir()), 'qs-status-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'content', 'sitedoc.yaml'),
     body = path.join(dir, 'content', '018.md');
@@ -95,7 +96,7 @@ test('shared authoring helpers preserve reading-time conventions and normalized 
 });
 
 test('staged writes detect a competing status change and preserve an external edit', async (t) => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'qs-concurrent-'));
+  const dir = await mkdtemp(path.join(await realpath(tmpdir()), 'qs-concurrent-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const content = path.join(dir, 'content');
   const index = path.join(content, 'sitedoc.yaml');

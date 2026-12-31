@@ -10,7 +10,8 @@ import createNextConfig from '../../next.config';
 import { stageStaticBuild, staticOutputDirectory } from './static-output';
 
 async function fixture(t: TestContext) {
-  const root = await mkdtemp(path.join(tmpdir(), 'qs-release-'));
+  // stageRelease canonicalizes the root before calling rename. Match that exact path.
+  const root = await mkdtemp(path.join(await fs.realpath(tmpdir()), 'qs-release-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const file = (name: string) => path.join(root, name);
   const read = (name: string) => readFile(file(name), 'utf8');
