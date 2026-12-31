@@ -10,6 +10,8 @@
 
 默认运行 `npm run build` 生成纯静态博客。使用 `npm run build -- --target=cms` 构建 CMS 读者前台与站主后台，Rust 服务单独部署。
 
+**QuillStack 仍在完善中。** Linux 二进制包和 Docker 包都同时提供 CMS 前端和后端。后续版本将不再支持前后端分开部署。纯静态版仍可独立使用。[下载发布包](https://github.com/SnowBall-Bqiu/QuillStack/releases) · [安装说明](docs/release-packages.md) · [官方插件开发示例「白球」](plugins/baiqiu/README.md)
+
 首次在本机部署 CMS，可以运行 `npm run setup:cms` 选择 SQLite 或 MySQL，再执行 `docker compose --profile cms up -d --build`。纯静态部署可直接运行 `docker compose --profile static up -d --build`。
 
 [双版本部署与写作](docs/deployment.md) · [选择性导入和导出](docs/migration.md) · [读者语言与离线阅读](docs/reader-languages.md) · [读者互动与验证](docs/community.md) · [Rust 服务配置](services/cms/README.md) · [插件开发规范](docs/plugins.md) · [验收记录](docs/acceptance.md)

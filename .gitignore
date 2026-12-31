@@ -83,4 +83,13 @@ DEVELOPMENT_PLAN.md
 /.agents
 
 # Keep separately installed plugins outside the public source tree.
-/plugins/
+/plugins/*
+!/plugins/baiqiu/
+/plugins/baiqiu/*
+!/plugins/baiqiu/README.md
+!/plugins/baiqiu/baiqiu.html
+!/plugins/baiqiu/baiqiu.zip
+!/plugins/baiqiu/build.mjs
+!/plugins/baiqiu/manifest.json
+!/plugins/baiqiu/preview.html
+!/plugins/baiqiu/preview.png

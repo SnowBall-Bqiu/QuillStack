@@ -31,3 +31,9 @@ gh run view RUN_ID --log-failed
 ```
 
 Node 输出及 Rust 用例清单保留 7 天。Linux 调试版 API 仅在同次运行中传给浏览器任务，保留 1 天。CI 不上传数据库、临时站点目录或私有草稿。Pages 发布由独立工作流及 `QS_DEPLOY_PAGES` 控制。
+
+## 发布工作流
+
+[Release packages](../.github/workflows/release.yml) 在 GitHub Release 发布时按标签提交构建。Linux amd64 与 arm64 各自使用原生运行器。从四个容器镜像中提取对应的可执行文件、前端和模板，重建前端源码，解压产物并检查离线部署、原生服务、首次建站、文章读取、完整工程导出与重启。校验同一提交后，上传[部署附件](release-packages.md)和 SHA256SUMS，并推送对应版本的多架构镜像。
+
+可在 Actions 的 **Release packages** 页面用 **Run workflow** 填入预定标签演练。演练只产生临时 Actions 构建产物，正式发布任务跳过。正式发布时先确认目标提交的 **Full verification** 全部通过。只在发布任务授予仓库内容及软件包写入权限。已存在的附件只有在摘要相符时才会复用，避免覆盖维护者上传的文件。

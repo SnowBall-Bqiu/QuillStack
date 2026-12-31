@@ -16,6 +16,7 @@
 | [page.json](plugins/examples/page.json) | 独立页 `/reading-guide` | 直达、分享、独占路由冲突、停用后取消注册 |
 | [settings.json](plugins/examples/settings.json) | 后台偏好设置表单 | 整数上下限、布尔类型和保存 |
 | [cat.zip](plugins/examples/cat.zip) | 小猫挂件、动效、后台菜单 | 公开字段绑定与设置校验 |
+| [白球 · 官方插件开发示例](../plugins/baiqiu/README.md) | 右侧挂件与两种形象 | 沙箱消息、设置绑定与页面选择 |
 | [frame.zip](plugins/examples/frame.zip) | 文章和后台中的计时器 | iframe 沙箱、主题消息和停用回收 |
 | [tools.zip](plugins/examples/tools.zip) | 后台操作按钮 | 独立进程、私有存储 |
 | [events.zip](plugins/examples/events.zip) | 发布和撤稿后更新计数 | 通知顺序、异常隔离、独立进程 |

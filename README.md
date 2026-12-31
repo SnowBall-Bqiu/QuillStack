@@ -11,6 +11,8 @@ Hello, welcome to QuillStack! This is a NextJS project initiated by SnowBall (@S
 
 Use `npm run build` for the standalone static blog. Use `npm run build -- --target=cms` to build the reader and owner applications for the separate Rust API.
 
+**QuillStack is still a work in progress.** Both the Linux binary and Docker packages include the CMS frontend and backend. Future releases will no longer support deploying them separately. The static edition remains available on its own. [Downloads](https://github.com/SnowBall-Bqiu/QuillStack/releases) · [Installation](docs/release-packages.md) · [Baiqiu, the official plugin example](plugins/baiqiu/README.md)
+
 For a local CMS installation, run `npm run setup:cms` to select SQLite or MySQL, then `docker compose --profile cms up -d --build`. For the static site, run `docker compose --profile static up -d --build`.
 
 [Docker Compose](docker-compose.yml) · [Deployment](docs/deployment.md) · [Migration](docs/migration.md) · [Community and verification](docs/community.md) · [Rust service](services/cms/README.md) · [Plugin SDK and examples](docs/plugins.md) (guides in Chinese)
