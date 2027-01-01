@@ -15,6 +15,8 @@ Run `npm run build` to generate a standalone static site. For local CMS developm
 
 The [v2027.01.01 Compose file](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-compose.yaml) pins the CMS to `ghcr.io/snowball-bqiu/quillstack:v2027.01.01`. To follow the latest stable release, use `ghcr.io/snowball-bqiu/quillstack:latest`. The standalone static site uses `ghcr.io/snowball-bqiu/quillstack:static-v2027.01.01`. Docker selects Linux amd64 or arm64 automatically.
 
+For the refreshed v2027.01.01 Linux and Docker downloads, use the [matching source](https://github.com/SnowBall-Bqiu/QuillStack/tree/1ea5691d9b43fc48e8906613efc9bcec753ef4de) and [SHA256SUMS](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/SHA256SUMS). The original Git tag is unchanged.
+
 For a local CMS installation, run `npm run setup:cms` to select SQLite or MySQL, then `docker compose --profile cms up -d --build`. For the static site, run `docker compose --profile static up -d --build`.
 
 [Docker Compose](docker-compose.yml) · [Deployment](docs/deployment.md) · [Migration](docs/migration.md) · [Community and verification](docs/community.md) · [Rust service](services/cms/README.md) · [Plugin SDK and examples](docs/plugins.md) (guides in Chinese)

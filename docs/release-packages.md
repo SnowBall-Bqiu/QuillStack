@@ -17,6 +17,10 @@
 
 两个 CMS 包内的 `frontend-source.tar.gz` 可以在空目录中解压。进入 `frontend/`，用 Node.js 22 运行 `npm ci` 和 `npm run build:cms` 可重建前端资源，生成的目录由同版本 Rust 程序加载。包内 `VERSION` 的第二行记录构建提交。如需对应的 Rust 源码，可从仓库检出该提交。
 
+### v2027.01.01 已有用户
+
+本次更新保留原 Git 标签。新版 Linux 和 Docker 包使用[提交 `1ea5691`](https://github.com/SnowBall-Bqiu/QuillStack/tree/1ea5691d9b43fc48e8906613efc9bcec753ef4de) 构建，详见[双架构安装测试](https://github.com/SnowBall-Bqiu/QuillStack/actions/runs/53117022813)。如果之前下载过这个版本，请重新下载对应架构的包、[Compose 文件](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-compose.yaml)和 [SHA256SUMS](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/SHA256SUMS)。独立静态站压缩包和白球插件无需重新下载。
+
 ## 使用 Docker
 
 以 `v2027.01.01` 为例，以下标签均支持 Linux amd64 和 arm64，由 Docker 自动选择架构。
