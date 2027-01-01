@@ -5,7 +5,7 @@ import { deleteSelected, planRename } from './media-operations';
 import { mediaMarkdown, mediaPath } from './media-upload';
 import type { Asset } from './media-preview';
 
-const api = new Client({ siteUrl: 'https://blog.example', apiBaseUrl: 'https://api.example' }, 'owner-test');
+const api = new Client({ siteUrl: 'https://blog.example' }, 'owner-test');
 const file = (url: string, name?: string): Asset => ({ url, name, size: 100, public: true, storage: 'local' });
 
 test('单个重命名用新文件名替换 URL 末段，粘贴完整文件名不会重复扩展名', () => {

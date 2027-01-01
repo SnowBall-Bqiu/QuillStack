@@ -8,7 +8,6 @@ import { Script } from 'node:vm';
 import { mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createServer } from 'node:http';
 import { preview } from './preview.mjs';
 
 test('Playwright CLI checks are standalone function expressions', async () => {
@@ -20,7 +19,7 @@ test('Playwright CLI checks are standalone function expressions', async () => {
   }
 });
 
-async function fixture(t, cms, api, prepare) {
+async function fixture(t, prepare) {
   const dir = await mkdtemp(join(tmpdir(), 'qs-preview-'));
   t.after(() => rm(dir, {recursive:true,force:true}));
   const root = join(dir, 'site');
@@ -32,7 +31,7 @@ async function fixture(t, cms, api, prepare) {
     'sample.MP4':'0123456789', 'index.html':'reader', 'admin/index.html':'admin', '404.html':'missing',
     'posts/示例.html':'article', 'rss.xml':'feed',
   })) await writeFile(join(root,name),body);
-  const server=preview({cms,root,api});
+  const server=preview({root});
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
   t.after(()=>new Promise(resolve=>server.close(resolve)));
@@ -40,7 +39,7 @@ async function fixture(t, cms, api, prepare) {
 }
 
 test('static previews resolve exported documents and preserve 404 status',async t=>{
-  const get=await fixture(t,false);
+  const get=await fixture(t);
   assert.equal(await (await get('/posts/示例')).text(),'article');
   assert.equal(await (await get('/posts/示例/')).text(),'article');
   assert.equal((await get('/posts/missing')).status,404);
@@ -48,7 +47,7 @@ test('static previews resolve exported documents and preserve 404 status',async 
   assert.match((await get('/rss.xml')).headers.get('content-type'), /xml/);
 });
 test('an aborted static download closes the file while the preview keeps serving requests', async t => {
-  const get = await fixture(t, false, undefined, root => writeFile(join(root, 'large.js'), Buffer.alloc(1024 * 1024)));
+  const get = await fixture(t, root => writeFile(join(root, 'large.js'), Buffer.alloc(1024 * 1024)));
   const original = fs.createReadStream;
   let stream;
   // Keep the transfer active until the client has received the headers.
@@ -73,7 +72,7 @@ test('an aborted static download closes the file while the preview keeps serving
 });
 
 test('static reader slugs ending in .html or .txt remain distinct from Next navigation files', async t => {
-  const get = await fixture(t, false, undefined, async root => {
+  const get = await fixture(t, async root => {
     await mkdir(join(root, 'pages'));
     for (const [name, data] of [
       ['demo.html', 'Original'], ['demo.txt', 'Navigation'],
@@ -90,7 +89,7 @@ test('static reader slugs ending in .html or .txt remain distinct from Next navi
   assert.equal(await payload.text(), 'Navigation');
 });
 test('previews never serve files outside the selected directory through linked folders', async t => {
-  const get = await fixture(t, false, undefined, async (root, dir) => {
+  const get = await fixture(t, async (root, dir) => {
     const outside = join(dir, 'other');
     await mkdir(outside);
     await writeFile(join(outside, 'private.html'), 'outside');
@@ -107,91 +106,23 @@ test('previews never serve files outside the selected directory through linked f
     assert.equal(await response.text(), 'missing');
   }
 });
-test('CMS previews route page requests separately from missing assets and API calls', async t=>{
-  const calls = [];
-  const upstream = createServer((req, res) => {
-    const path = decodeURI(req.url);
-    calls.push(path);
-    if (path === '/files/clip.webm' && req.headers.range === 'bytes=2-') {
-      res.writeHead(206, {'content-type':'video/webm','accept-ranges':'bytes','content-range':'bytes 2-4/5'});
-      res.end('234');
-      return;
-    }
-    if (path==='/files/2026/cv.pdf') {
-      res.writeHead(200, {'content-type':'application/pdf','content-disposition':'attachment'});
-      res.end('pdf');
-      return;
-    }
-    const exists = ['/api/public/document/posts/新文章', '/api/public/document/post/next.js',
-      '/api/public/document/pages/guide','/api/public/document','/api/public/document/category/tech/page/2',
-      '/api/public/document/search?q=e&sort=date&page=2'].includes(path);
-    res.writeHead(exists ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(exists ? '<title>Rust article</title><p>Article body</p>' : '<h1>Missing document</h1>');
-  });
-  upstream.listen(0, '127.0.0.1');
-  await once(upstream, 'listening');
-  t.after(() => new Promise(resolve => upstream.close(resolve)));
-  const api = 'http://127.0.0.1:' + upstream.address().port;
-  const get=await fixture(t,true,api);
-  for (const path of ['/posts/新文章', '/post/next.js', '/pages/guide']) {
-    const response = await get(path);
-    assert.equal(response.status, 200);
-    assert.match(await response.text(), /<p>Article body<\/p>/);
-  }
-  for (const path of ['/posts/missing', '/missing-plugin-page']) {
-    const response = await get(path);
-    assert.equal(response.status, 404);
-    assert.match(response.headers.get('content-type'), /text\/html/);
-    assert.match(await response.text(), /Missing document/);
-  }
-  const head = await get('/posts/missing', { method: 'HEAD' });
-  assert.equal(head.status, 404);
-  assert.equal(await head.text(), '');
-  for(const path of ['/','/category/tech/page/2','/search?q=e&sort=date&page=2']) {
-    const doc=await get(path);
-    assert.equal(doc.status,200);
-    assert.match(await doc.text(),/Rust article/);
-  }
-  for(const path of ['/tags/missing','/page/999','/category/missing']) {
-    assert.equal((await get(path)).status,404);
-  }
-  const clip = await get('/files/clip.webm', {headers:{range:'bytes=2-'}});
-  assert.equal(clip.status, 206);
-  assert.equal(clip.headers.get('content-range'), 'bytes 2-4/5');
-  assert.equal(await clip.text(), '234');
-  const download=await get('/files/2026/cv.pdf');
-  assert.equal(download.headers.get('content-disposition'),'attachment');
-  assert.equal(await download.text(),'pdf');
-  assert.equal(await (await get('/admin/articles')).text(),'admin');
-  assert.equal(await (await get('/admin?page=settings&tab=footer')).text(),'admin');
-  assert.equal(await (await get('/admin/?page=articles&tab=draft&view=cards')).text(),'admin');
-  assert.equal((await get('/admin/missing.js')).status,404);
-  assert.equal((await (await get('/runtime-config.json')).json()).apiBaseUrl, api);
-  for(const path of ['/api/public/articles','/assets/a.js','/uploads/missing','/images/x','/share/42','/unknown.css'])
-    assert.equal((await get(path)).status,404);
-  assert.ok(calls.includes('/uploads/missing') && calls.includes('/images/x'));
-  assert.ok(!calls.some(p=>p.includes('document/assets/') || p.includes('document/api/')));
-});
-
 test('reader redirects preserve escaped segments and parameters without rewriting assets', async t => {
-  for (const cms of [true, false]) {
-    const get = await fixture(t, cms);
-    for (const [input, canonical] of [
-      ['/index.html?from=old','/?from=old'],
-      ['/posts/示例/?from=old','/posts/' + encodeURIComponent('示例') + '?from=old'],
-      ['/friends/?page=bad','/friends?page=bad'],
-      ['/search/page/2?q=e&sort=date','/search?q=e&sort=date&page=2'],
-    ]) {
-      const res = await get(input, {redirect:'manual'});
-      assert.equal(res.status,308);
-      assert.equal(res.headers.get('location'),canonical);
-    }
-    assert.notEqual((await get('/missing.png',{redirect:'manual'})).status,308);
+  const get = await fixture(t);
+  for (const [input, canonical] of [
+    ['/index.html?from=old','/?from=old'],
+    ['/posts/示例/?from=old','/posts/' + encodeURIComponent('示例') + '?from=old'],
+    ['/friends/?page=bad','/friends?page=bad'],
+    ['/search/page/2?q=e&sort=date','/search?q=e&sort=date&page=2'],
+  ]) {
+    const res = await get(input, {redirect:'manual'});
+    assert.equal(res.status,308);
+    assert.equal(res.headers.get('location'),canonical);
   }
+  assert.notEqual((await get('/missing.png',{redirect:'manual'})).status,308);
 });
 
 test('preview playback supports HEAD, bounded ranges, suffix and invalid ranges', async t => {
-  const get=await fixture(t,false);
+  const get=await fixture(t);
   const head=await get('/sample.MP4',{method:'HEAD'});
   assert.equal(head.headers.get('content-type'),'video/mp4');
   assert.equal(head.headers.get('accept-ranges'),'bytes');
@@ -210,33 +141,10 @@ test('preview playback supports HEAD, bounded ranges, suffix and invalid ranges'
   }
 });
 
-test('only same-origin JSON diagnostics can use the narrow preview proxy', async t=>{
-  const received=[];
-  const upstream=createServer(async(req,res)=>{
-    let body='';
-    for await (const chunk of req) body+=chunk;
-    received.push({url:req.url,method:req.method,headers:req.headers,body});
-    res.writeHead(204).end();
-  });
-  upstream.listen(0,'127.0.0.1');
-  await once(upstream,'listening');
-  t.after(()=>new Promise(resolve=>upstream.close(resolve)));
-  const api='http://127.0.0.1:'+upstream.address().port;
-  const cms=await fixture(t,true,api);
-  const files=await fixture(t,false,api);
-  const body='[{"page":"home","name":"ttfb_ms","value":20}]';
-  const request={method:'POST',headers:{'content-type':'application/json',cookie:'test=private',authorization:'Bearer test'},body};
-  for (const path of ['/api/metrics?x=1','/api/admin/metrics','/api/other']) {
-    assert.equal((await cms(path,request)).status,405);
+test('独立静态预览不会接收或代理 API 请求', async t => {
+  const get = await fixture(t);
+  for (const path of ['/api/metrics', '/api/admin/metrics', '/api/community/view']) {
+    assert.equal((await get(path, { method: 'POST', body: '[]' })).status, 405);
+    assert.equal((await get(path)).status, 404);
   }
-  assert.equal((await files('/api/metrics',request)).status,405);
-  assert.equal((await cms('/api/metrics',{...request,body:'x'.repeat(2049)})).status,413);
-  assert.equal((await cms('/api/metrics',{...request,headers:{'content-type':'text/plain'}})).status,400);
-  assert.equal((await cms('/api/metrics',request)).status,204);
-  assert.equal(received.length,1);
-  assert.equal(received[0].url,'/api/metrics');
-  assert.equal(received[0].method,'POST');
-  assert.equal(received[0].headers.cookie,undefined);
-  assert.equal(received[0].headers.authorization,undefined);
-  assert.equal(received[0].body,body);
 });

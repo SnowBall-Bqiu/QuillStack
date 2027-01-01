@@ -18,7 +18,6 @@ type ReaderProps = {
   author?: ReaderAuthor | null;
   identity?: ReturnType<typeof readerIdentity>;
   canonicalUrl: string;
-  shareUrl?: string;
   previous?: ArticleLink;
   next?: ArticleLink;
   related?: ArticleLink[];
@@ -173,7 +172,7 @@ function ReadingLinks({ previous, next, related = [] }: Pick<ReaderProps, 'previ
 }
 
 export default function ArticleReader({
-  article, author, identity, canonicalUrl, shareUrl, previous, next, related, seriesLinks, sanitize, children, metrics,
+  article, author, identity, canonicalUrl, previous, next, related, seriesLinks, sanitize, children, metrics,
 }: ReaderProps) {
   const { html, headings } = renderMarkdown(article.content || '', article.imageVariants);
   const tags = Array.from(new Set(article.tags));
@@ -214,7 +213,7 @@ export default function ArticleReader({
                     <ReaderText>更新于</ReaderText> {displayDate(article.updatedAt)}
                   </time>
                 )}
-                <div className="ml-auto"><ShareArticle title={article.title} url={shareUrl || canonicalUrl}
+                <div className="ml-auto"><ShareArticle title={article.title} url={canonicalUrl}
                   book={{target:bodyId,canonicalUrl,language:identity?.language,author:identity?.author || author?.name,publishedAt:article.publishedAt}} /></div>
               </footer>
             </div>

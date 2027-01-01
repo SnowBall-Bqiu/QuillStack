@@ -9,9 +9,11 @@
 
 Hello, welcome to QuillStack! This is a NextJS project initiated by SnowBall (@SnowBall-Bqiu).
 
-Use `npm run build` for the standalone static blog. Use `npm run build -- --target=cms` to build the reader and owner applications for the separate Rust API.
+Run `npm run build` to generate a standalone static site. For local CMS development, `npm run dev:cms` starts Vite and the Rust watcher together. See the [development setup](docs/deployment.md#直接构建和开发).
 
-**QuillStack is still a work in progress.** Both the Linux binary and Docker packages include the CMS frontend and backend. Future releases will no longer support deploying them separately. The static edition remains available on its own. [Downloads](https://github.com/SnowBall-Bqiu/QuillStack/releases) · [Installation](docs/release-packages.md) · [Baiqiu, the official plugin example](plugins/baiqiu/README.md)
+**QuillStack is still a work in progress.** Both Linux and Docker packages run the CMS reader, admin interface and API together on port `9100`. This version requires one origin for the entire CMS. The static edition remains available on its own. [Downloads](https://github.com/SnowBall-Bqiu/QuillStack/releases) · [Installation](docs/release-packages.md) · [Baiqiu, the official plugin example](plugins/baiqiu/README.md)
+
+The [v2027.01.01 Compose file](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-compose.yaml) pins the CMS to `ghcr.io/snowball-bqiu/quillstack:v2027.01.01`. To follow the latest stable release, use `ghcr.io/snowball-bqiu/quillstack:latest`. The standalone static site uses `ghcr.io/snowball-bqiu/quillstack:static-v2027.01.01`. Docker selects Linux amd64 or arm64 automatically.
 
 For a local CMS installation, run `npm run setup:cms` to select SQLite or MySQL, then `docker compose --profile cms up -d --build`. For the static site, run `docker compose --profile static up -d --build`.
 
@@ -259,7 +261,8 @@ Each link has an `id`, a `label`, and an `href`. Use a site path, a relative pat
 | Field | Description |
 | --------------- | -------------- |
 | `siteUrl` | Required HTTP(S) origin, e.g. `https://blog.example.com`. The site runs at the domain root. |
-| `ogImageGenerationLimit` | Number of articles that use generated local OG images during build |
+| `ogImageGenerationLimit` | Static builds only. Maximum number of dedicated article images to build. |
+| `ogImageCacheLimit` | CMS only. Maximum number of rendered cards kept in memory per instance. Set to `0` to generate without retaining cards. |
 | `fallbackOgImage` | Fallback share image URL when generated/local cover is unavailable |
 | `keywords` | SEO keywords array |
 | `twitterHandle` | Twitter handle |
@@ -519,7 +522,9 @@ links:
 
 ## OG Image Generation
 
-The project automatically generates Open Graph images for social media sharing during the build process. You can also generate them manually:
+Copy a public page URL directly from the address bar. The CMS includes Open Graph and Twitter Card tags in the first HTML response and renders a 1200×630 JPEG on demand for every published article. Set the public site URL to a domain that social platforms can reach. Older configurations use `seo.ogImageGenerationLimit` as the cache size until `seo.ogImageCacheLimit` is saved.
+
+The static edition generates Open Graph images at build time. To regenerate them manually, run the following command.
 
 ```bash
 # Generate OG images

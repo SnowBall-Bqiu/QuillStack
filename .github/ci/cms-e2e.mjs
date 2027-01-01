@@ -2,11 +2,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp } from 'node:fs/promises';
 import { join } from 'node:path';
-import { engines, serve } from './browsers.mjs';
+import { engines } from './browsers.mjs';
 import { note, npm, withApi, work } from './core.mjs';
 
 const origin = 'http://127.0.0.1:9100';
-const api = 'http://127.0.0.1:8787';
 const admin = origin + '/admin/';
 const post = origin + '/posts/browser-e2e';
 const title = 'Browser publishing scenario';
@@ -18,7 +17,7 @@ async function submit(page, locator, method, path) {
   const [response] = await Promise.all([
     page.waitForResponse((r) => {
       const url = new URL(r.url());
-      return url.origin === api && r.request().method() === method && path.test(url.pathname);
+      return url.origin === origin && r.request().method() === method && path.test(url.pathname);
     }),
     locator.click(),
   ]);
@@ -53,7 +52,7 @@ async function journey(browser, engine, token) {
     contexts.push(context);
     await context.route('**/*', (route) => {
       const url = new URL(route.request().url());
-      return url.origin === origin || url.origin === api ? route.continue() : route.abort();
+      return url.origin === origin ? route.continue() : route.abort();
     });
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
@@ -104,7 +103,19 @@ async function journey(browser, engine, token) {
     await write.waitFor();
     assert.equal((await guest.goto(post)).status(), 200);
     await guest.locator('article[data-print-article]').getByText(body, { exact: true }).waitFor();
-    await note(engine + ' kept the draft private and published it using the editor');
+    // A social client receives only the copied browser URL and executes no JS.
+    const page = await fetch(guest.url() + '?utm_source=chat', { redirect: 'manual' });
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.ok(html.includes('<meta property="og:url" content="' + post + '"'));
+    const image = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+    assert.ok(image?.startsWith(origin + '/share/images/articles/'));
+    assert.ok(html.includes('<meta name="twitter:image" content="' + image + '"'));
+    const response = await fetch(image, { redirect: 'manual' });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'image/jpeg');
+    assert.ok((await response.arrayBuffer()).byteLength > 1000);
+    await note(engine + ' published the draft and verified the copied link and public JPEG');
 
     await reader.goto(origin + '/account');
     await button(reader, '注册读者账号').click();
@@ -141,6 +152,7 @@ async function journey(browser, engine, token) {
     await write.waitFor();
     assert.equal((await guest.reload()).status(), 404);
     assert.ok(!(await guest.locator('body').innerText()).includes(body));
+    assert.equal((await fetch(image, { method: 'HEAD', redirect: 'manual' })).status, 404);
     assert.deepEqual(errors, []);
     await note(engine + ' withdrew the article and verified a fresh 404');
   } finally {
@@ -153,7 +165,7 @@ npm('build:template');
 await engines(async (browser, engine) => {
   const storage = await mkdtemp(join(work, engine + '-'));
   const token = randomUUID();
-  await withApi({ storage, token, port: 8787, seed: true, site: origin }, () =>
-    serve(9100, { cms: true, api }, () => journey(browser, engine, token)),
+  await withApi({ storage, token, port: 9100, seed: true, site: origin }, () =>
+    journey(browser, engine, token),
   );
 });

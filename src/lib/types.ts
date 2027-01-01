@@ -166,6 +166,7 @@ export const seoSettingsSchema = z.object({
     '请使用 HTTP(S) 域名根地址，不能包含子目录、凭据、查询参数或片段',
   ).transform((value) => new URL(value).origin),
   ogImageGenerationLimit: z.number().int().nonnegative().default(10),
+  ogImageCacheLimit: z.number().int().nonnegative().safe().optional(),
   fallbackOgImage: imageSourceSchema,
   twitterHandle: z.string().optional(),
   keywords: z.array(z.string()).default([]),

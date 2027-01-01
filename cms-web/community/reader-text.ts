@@ -97,13 +97,13 @@ const translations: Record<string, string> = {
     'The sign-in response did not include a valid session. Refresh to check your account status.',
   '账号接口没有返回有效的安装状态或登录身份。请检查 CMS API 版本后重试。':
     'The account service returned invalid installation or session data. Check the CMS API version and retry.',
-  'API 未返回有效的 JSON。请检查 runtime-config.json 中的 apiBaseUrl 和 API 转发规则。':
-    'The API returned invalid JSON. Check apiBaseUrl in runtime-config.json and the API proxy settings.',
+  'API 未返回有效的 JSON。请检查站点是否完整代理到同一个 CMS 服务。':
+    'The API returned invalid JSON. Check that the entire site is routed to the same CMS server.',
   '账号类型不匹配，请检查登录入口。': 'Use the correct sign-in page for your account.',
   '已在本机退出，未能确认服务端会话注销。':
     'Signed out locally. Server sign-out could not be confirmed.',
-  '暂时无法连接服务，请检查 API 地址和网络后重试。':
-    'Unable to connect. Check your connection and the API address, then try again.',
+  '暂时无法连接站点，请检查网络和 CMS 服务后重试。':
+    'Unable to connect. Check your network and the CMS service, then try again.',
   '操作未完成，请重试。': 'The request failed. Try again.',
   请登录有效账号后再操作: 'Please sign in to continue.',
   '账号、密码或登录身份不正确': 'Check your username, password and sign-in page.',

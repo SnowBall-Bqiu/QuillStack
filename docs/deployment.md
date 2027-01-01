@@ -1,16 +1,16 @@
 # QuillStack 部署、写作与迁移
 
-两版在同一条主线上共用导航、文章卡片、正文、目录、代码块、主题和页脚。静态版把内容编译成可直接访问的 HTML。CMS 前台和管理页是浏览器应用，读取部署时指定的独立 Rust 服务。两者都无需常驻 Node.js。
+静态版把内容编译为可以独立部署的 HTML。CMS 由一个 Rust 进程在同一端口提供读者页面、管理后台、API、媒体和分享图。两个版本共用导航、文章卡片、正文、目录、代码块、主题和页脚，正式部署均无需常驻 Node.js。
 
 需要按访问更新页面时，完整源码还提供可选的 [Next.js ISR 运行方式](roadmap-guide.md#服务端按需更新)，需常驻 Node 服务。阅读偏好、评论与统计开关、友链、模板、内容转换、自动发布及使用限制见[功能与配置指南](roadmap-guide.md)。
 
-两种读者站都部署在域名根目录。请使用类似 `https://blog.example.org` 的地址。子目录、凭据、查询串和片段会导致静态配置校验失败。CMS 新建站点和导出完整工程也要求根地址。已有配置仍可在后台修正。独立 API 可保留其代理前缀。CMS 首次建站时优先保存表单中的正式地址，线上预览由 `CMS_SITE_URL` 覆盖，导出仍读取保存值。
+两种读者站都部署在域名根目录。请使用类似 `https://blog.example.org` 的地址。子目录、凭据、查询串和片段会导致静态配置校验失败。CMS 新建站点和导出完整工程也要求根地址。已有配置仍可在后台修正。CMS 首次建站时优先保存表单中的正式地址，线上预览由 `CMS_SITE_URL` 覆盖，导出仍读取保存值。
 
 已有站点更新前先看[上线、升级与恢复](release-runbook.md)。其中包含数据库和媒体备份范围、恢复演练及 `npm run verify:deployment` 的调用示例。
 
 ## 使用预构建版本
 
-Linux 二进制包和 Docker 包均提供 CMS 前端及后端，可以整套部署。后续版本将不再支持前后端分开部署。当前独立部署配置仍然可用。下载、校验、首次安装和数据目录说明见[发布包指南](release-packages.md)。
+Linux 二进制包和 Docker 包都包含一套配对的前端资源、后端程序、中文字体和静态工程模板。CMS 仅支持一体部署，纯静态版可独立使用。下载、校验、首次安装和数据目录说明见[发布包指南](release-packages.md)。
 
 ## 用 Docker 启动
 
@@ -20,7 +20,7 @@ Linux 二进制包和 Docker 包均提供 CMS 前端及后端，可以整套部�
 docker compose --profile static up -d --build
 ```
 
-CMS 首装分为本机选择数据库和浏览器创建站主两步。使用 Node.js 22 的配置向导可直接写入本地 `.env`，不需要安装 npm 依赖。它会生成随机安装令牌，默认绑定本机，检测到已有文件时停止写入。选择 MySQL 时请先创建空数据库并通过当前终端环境提供 `DATABASE_URL`。主机名必须可从 API 容器访问，账号和密码中的特殊字符需进行 URL 编码。部署使用 SQLite 时无需额外数据库服务。
+CMS 首装分为本机选择数据库和浏览器创建站主两步。使用 Node.js 22 的配置向导可直接写入本地 `.env`，不需要安装 npm 依赖。它会生成随机安装令牌，默认绑定本机，检测到已有文件时停止写入。选择 MySQL 时请先创建空数据库并通过当前终端环境提供 `DATABASE_URL`。主机名必须可从 CMS 容器访问，账号和密码中的特殊字符需进行 URL 编码。部署使用 SQLite 时无需额外数据库服务。
 
 ```sh
 npm run setup:cms
@@ -36,23 +36,23 @@ $env:CMS_SITE_URL = 'http://localhost:9100'
 docker compose --profile cms up -d --build
 ```
 
-打开[站主后台](http://localhost:9100/admin/)。使用本地 `.env` 或当前终端中的 `CMS_ADMIN_TOKEN` 创建唯一站主。安装令牌可直接访问管理接口，不能出现在前端、站点 YAML 或 Git。创建站主后，若无需自动化运维，清空该变量并用 `docker compose --profile cms up -d --force-recreate api` 重新创建 API 容器。之后用站主账号和密码登录。若选择了空站，在管理界面创建站点或导入站点包，再打开[读者前台](http://localhost:9100)。
+打开[站主后台](http://localhost:9100/admin/)。使用本地 `.env` 或当前终端中的 `CMS_ADMIN_TOKEN` 创建唯一站主。安装令牌可直接访问管理接口，不能出现在前端、站点 YAML 或 Git。创建站主后，若无需自动化运维，清空该变量并用 `docker compose --profile cms up -d --force-recreate cms` 重新创建 CMS 容器。之后用站主账号和密码登录。若选择了空站，在管理界面创建站点或导入站点包，再打开[读者前台](http://localhost:9100)。
 
-忘记站主密码或站主登录的人机验证配置错误时，可在 API 容器内执行[本机恢复站主账号](community.md#本机恢复站主账号)中的命令。恢复操作会撤销站主的所有旧登录会话。
+忘记站主密码或站主登录的人机验证配置错误时，可在 CMS 容器内执行[本机恢复站主账号](community.md#本机恢复站主账号)中的命令。恢复操作会撤销站主的所有旧登录会话。
 
 | 配置 | 默认行为 | 调整方式 |
 | --- | --- | --- |
 | `STATIC_PORT`、`CMS_PORT` | 9002、9100 | 可使用 `127.0.0.1:9100` 限制本机访问。单独改端口时同步更新站点 URL。 |
-| `CMS_SITE_URL` | `http://localhost:9100` | 用于线上页面、分享、RSS 和站点地图，优先于后台保存的站点公开地址。静态包使用后台保存的地址。 |
+| `CMS_SITE_URL` | 留空时读取已保存的 `seo.siteUrl` | 可覆盖线上页面、分享、RSS 和站点地图的根地址。公开部署请填写访客可访问的 HTTPS 地址。导出工程使用后台保存值。 |
 | `CMS_SEED_CONTENT` | `true` | 首次空库导入只读挂载的 `content/` 与 `public/`。选 `false` 时在后台选择创建或导入。已有站点不会随容器启动被覆盖。 |
-| `CMS_PUBLIC_API_URL`、`CMS_ALLOWED_ORIGINS` | 同源部署无须单独配置 | 前者用于分享图和媒体地址，可带网关前缀。留空时兼容旧 `CMS_API_URL`，显式设 `/` 使用同源。后者为逗号分隔的前端来源，须含协议和非标准端口。 |
+| `CMS_ALLOWED_ORIGINS` | 留空 | 仅在独立静态站跨域使用 CMS 匿名互动时填写其来源，多个来源用逗号分隔。此项无法开启跨域管理或登录。 |
 | `DATABASE_URL` | SQLite 文件 `/data/cms.db` | MySQL 可填 `mysql://USER:PASSWORD@HOST:3306/DB`。请先创建空库并确保容器可访问。两库间不会自动复制内容。 |
 | `CMS_MEDIA_DIR` | `/data/media` | 本地图片的存储目录，也是从 S3 迁回时的目标。使用其他路径时，请将可写的持久卷挂载到对应容器路径。 |
 | `CMS_MAIL_ENDPOINT`、`CMS_MAIL_TOKEN`、`CMS_MAIL_FROM` | 留空 | 仅供已有的 HTTP 邮件网关使用。SMTP 和宝塔发件 API 可直接在「系统 → 首选项 → 发件设置」中配置并试发，详见[邮件订阅](community.md#新文章邮件订阅)。 |
 | `CMS_CACHE_ENABLED` | `false` | 初始值。在「系统 → 首选项 → 缓存与存储」中保存后以数据库开关为准。配置 `REDIS_URL` 时优先 Redis，缺失或不可用时使用内存，`CMS_CACHE_MB` 默认 32 MiB。 |
-| `CMS_PLUGIN_SAFE_MODE` | `0` | 设为 `1` 并重建 API 容器可暂时停用插件。其余变量及故障处理见[插件规范](plugins.md)。 |
+| `CMS_PLUGIN_SAFE_MODE` | `0` | 设为 `1` 并重建 CMS 容器可暂时停用插件。其余变量及故障处理见[插件规范](plugins.md)。 |
 
-项目根目录使用 `docker-compose.yml`，也可以给命令显式加上 `-f docker-compose.yml`。Compose 的 `web` 容器把 API、分享页、媒体、订阅与站点地图转发给 `api`。`template` 只在启动时复制匹配版本的静态工程模板，成功退出是预期行为。数据库和模板分别存放于命名卷。在已有数据库的部署中更新前，请先自行保存数据库副本。使用 `docker compose --profile cms down` 停止，不要加会删除数据卷的 `-v`。
+源码版使用仓库根目录的 `docker-compose.yml`。启用 `cms` 后只启动一个 `cms` 容器，数据持久化到 `cms-data` 卷。更新前请备份数据库及媒体，停止时使用 `docker compose --profile cms down`，保留卷。旧版使用 `web`、`api` 和 `template` 的站点请按[升级步骤](release-runbook.md#cms-切换与回退)切换。
 
 ## 直接构建和开发
 
@@ -67,41 +67,34 @@ npm run dev:cms
 
 前三项为首次准备，已安装可跳过。等终端提示 Rust 开始监听后，打开[开发前台](http://127.0.0.1:9100/)和[开发后台](http://127.0.0.1:9100/admin/)。开发安装令牌自动生成在 `services/cms/data/dev-install-token.txt`，仅供本机使用。开发数据库为 `services/cms/data/dev.db`，图片保存在 `services/cms/data/media/`。首次启动导入仓库内容。测试导出完整工程前请先运行 `npm run build:template`。
 
-前端通过 Vite 和 React Fast Refresh 更新组件与样式。Rust 源码或 Cargo 清单改变后，watchexec 自动重新编译并重启 API，编译期间请求会短暂不可用。用 Ctrl+C 停止。可用 `QS_WEB_PORT` 和 `QS_API_PORT` 调整端口，默认分别为 9100 和 8787。调试单个进程时可分别使用 `npm run dev:cms-web` 和 `npm run dev:api`。前端单独运行时支持指定 `CMS_API_URL`。
+`npm run dev:cms` 一次启动前后端热重载。Vite 直接读取源码，React Fast Refresh 更新组件与样式，开发时无需 `dist/cms/`。watchexec 监听 Rust 源码和 Cargo 文件，改动后重新编译并重启本机服务。编译期间 Vite 会等待接口恢复，最长两分钟。浏览器始终使用 `9100` 入口，内部调试端口为 `8787`，可分别通过 `QS_WEB_PORT` 和 `QS_API_PORT` 调整。用 Ctrl+C 停止。升级启动脚本后，请停止旧进程再运行一次开发命令。
 
 使用 Node.js 22 和 npm。在项目根目录执行 `npm ci`。静态开发使用 `npm run dev`。构建脚本拒绝未知目标，避免把错误参数传给最后一个校验脚本。
 
 | 命令 | 结果 |
 | --- | --- |
 | `npm run build` | 生成静态站 `out/` 并检查文章主地址与已开启的别名。将目录内容部署至静态托管。 |
-| `npm run verify:deployment -- --target static --url http://127.0.0.1:9002` | 验收已启动的服务。也支持 `cms`、`isr`，分域或前缀用 `--api`，核对正式域名用 `--site`。 |
+| `npm run verify:deployment -- --target static --url http://127.0.0.1:9002` | 验收已启动的服务。也支持 `cms`、`isr`，用 `--site` 核对正式域名。 |
 | `npm run build:incremental` | 对照输入、公开范围和产物摘要，未变时复用现有 `out/`，有变化则执行完整静态构建。 |
 | `npm run build:isr`、`npm run start:isr` | 仅完整源码提供。构建独立的 `.next-isr/`，配合运行时内容目录和 Node 服务使用。 |
 | `npm run test:isr` | 重新构建 ISR，用临时内容与本机端口验证图片、缓存、定时发布及撤稿。包含实际等待 60 秒缓存到期的步骤。 |
 | `npm start` | 从本地 9002 端口预览 `out/`，支持无后缀路径与 404。 |
-| `npm run build -- --target=cms` | 生成 `dist/cms/` 和 `dist/cms/admin/`。构建不读取站主的文章目录，也无需在线 API。 |
+| `npm run build:cms` | 将读者脚本、后台页面和样式编译到 `dist/cms/`，供同版本 Rust 程序加载。公开页面由服务端生成。 |
 | `npm run build:template` | 从静态入口的源码依赖生成 `_qs/template.zip`，不含个人内容、管理后台或后端服务。 |
-| `npm run preview:cms` | 本地 9100 端口预览 CMS。默认连接 `http://127.0.0.1:8787`，可通过 `CMS_API_URL` 调整。 |
+| `npm run preview:cms` | 自动构建 CMS 资源和导出模板。用一个 Rust 进程在 `127.0.0.1:9100` 预览，复用本地开发数据库。请先停止相同端口的开发会话。 |
 | `npm run check` | 非交互 ESLint、工具配置格式、两套前端类型检查和测试。预览测试需要本机临时端口。 |
 | `npm run verify:sources`、`npm run test:inventory` | 在 Git 工作区核对遗漏的源码，生成当前用例清单。Rust 独立用例按[验收说明](acceptance.md)另行运行。 |
 | `npm run hooks:install` | 可选。在本地仓库启用 Husky 提交检查，使用 lint-staged 检查暂存文件。 |
 
-手动运行 Rust 时，在项目根目录配置上述站主令牌和站点地址，设 `CMS_BIND=127.0.0.1:8787` 与 `CMS_TEMPLATE_FILE=_qs/template.zip`，再执行 `cargo run --locked --manifest-path services/cms/Cargo.toml`。设置 `DATABASE_URL=sqlite://services/cms/data/dev.db?mode=rwc` 和 `CMS_MEDIA_DIR=services/cms/data/media` 可以与开发脚本使用相同的数据目录。
+手动运行编译后的 CMS 时，在仓库根目录先运行 `npm run build:cms` 和 `npm run build:template`。设置 `CMS_ADMIN_TOKEN`、`CMS_SITE_URL`、`CMS_TEMPLATE_FILE=_qs/template.zip` 以及持久化路径，然后运行 `cargo run --locked --manifest-path services/cms/Cargo.toml`。程序在打开数据库前检查前端资源和监听端口，启动后从内存提供配套的脚本与样式，更新资源后需重启。
 
-CMS 也可把 `dist/cms/` 独立部署在域名根路径。在这个目录的 `runtime-config.json` 中设置公开地址，替换配置无需重建前端。跨域时同步设置 Rust 的 `CMS_ALLOWED_ORIGINS`，并按 [Nginx 配置](../deploy/cms.conf)区分页面回退与资源请求。
+## 分享公开页面
 
-```json
-{
-  "apiBaseUrl": "https://api.example.com",
-  "siteUrl": "https://blog.example.com"
-}
-```
+将站点设置中的公开地址填写为访客实际访问的域名，例如 `https://blog.example.org`。若设置了 `CMS_SITE_URL`，运行时优先使用该值。HTTPS 代理请将整个站点转发到 `9100`，包括 `/share/images/`、`/assets/`、`/api/` 与 `/admin/`，可参考 [Nginx 配置](../deploy/cms.conf)。不要让静态首页回退覆盖文章和独立页。
 
-Compose、CMS 本地预览和开发服务将文章与独立页的直访转发到 Rust 的 `/api/public/document/{path}`。响应包含可阅读的正文、规范地址及 Open Graph 信息。浏览器随后按地址读取单篇数据并启用完整的阅读交互。不存在的文章、草稿和未到发布时间的文章返回 HTTP 404。兼容地址保留访问能力，规范地址仍指向主链接。
+复制浏览器地址栏里的文章或独立页链接即可分享。Rust 返回的首份 HTML 包含正文、规范地址、`og:image` 和 `twitter:image`，抓取程序无需运行 JavaScript。旧的 `/share/{id}` 链接仍可使用。草稿、未到发布时间和已撤回的页面及其图片返回 404。社交平台须能匿名访问页面和图片，内网域名、登录墙或平台自身的预览缓存都可能影响显示。
 
-`CMS_PUBLIC_API_URL` 只控制服务端生成的地址。浏览器使用 `runtime-config.json`，反向代理也要配置相应的上游。不要将网关前缀重复添加到两处转发规则。服务启动前会检查端口和公开地址。首次无站主且未配置 `CMS_ADMIN_TOKEN` 时，配置并重启 API 后可直接点击「重新连接」。
-
-分域部署需要为文章与独立页配置同样的服务端转发，并保留原始 URL 和返回状态。只将前端目录上传到静态托管时，由客户端加载正文与处理缺页。社交分享入口 `/share/{id}` 仍可使用。
+CMS 按需生成 1200×630 的 JPEG，所有公开文章都能获得专属分享图。在「站点设置 → 社交分享图（OG）」中调整「OG 图片最大缓存数量」，对应 `seo.ogImageCacheLimit`。这是单个进程保留的图片张数，默认 10。缓存满时淘汰最近最少使用的图片，设为 0 仍会生成。同一张图片的并发请求共用一次渲染。旧站未填该值时沿用原上限。纯静态版仍使用 `seo.ogImageGenerationLimit` 控制构建时生成的文章图片数量。
 
 ## 写作与发布
 
@@ -206,8 +199,8 @@ CDN 直链的访问控制和缓存由服务商管理。请保持桶私有，并�
 ## 升级和检查
 
 1. 记录站点版本、部署配置与数据库位置。停止所有实例写入，保留同一时点的完整数据库、媒体目录、使用中的对象存储原件和旧镜像。SQLite 请在服务关闭后进行一致性备份。站点迁移包仅供静态发布，无法恢复账号、互动、草稿和插件。
-2. 先在备份副本上演练。停止旧 API 实例，使用同一 Compose 项目名、原有数据库和持久卷重新执行相应的启动命令。避免新旧 API 混跑。静态项目使用全新输出目录替换旧站，CMS 同步更新配套模板。API 启动时检查表结构，启动被中断可修复连接或权限后重试。
-3. 检查 `docker compose --profile cms ps -a` 和 `docker compose --profile cms logs api`。`/healthz` 检查进程与初始化状态。`/api/public/readyz` 检查数据库、有效地址、设置、内容清单、索引和已配置模板。就绪返回 200，未就绪返回 503。另行验证文章、附件、分享页与后台。模板容器应正常退出。扩展异常时先进入插件恢复模式，再逐个排查。
+2. 先在备份副本上演练。停止旧 CMS 实例，使用同一 Compose 项目名、原有数据库和持久卷重新执行相应的启动命令。避免新旧服务混跑。静态项目使用全新输出目录替换旧站，CMS 同步更新配套模板。API 启动时检查表结构，启动被中断可修复连接或权限后重试。
+3. 检查 `docker compose --profile cms ps -a` 和 `docker compose --profile cms logs cms`。`/healthz` 检查进程与初始化状态。`/api/public/readyz` 检查数据库、有效地址、设置、内容清单、索引和已配置模板。就绪返回 200，未就绪返回 503。另行验证文章、附件、分享页与后台。扩展异常时先进入插件恢复模式，再逐个排查。
 4. 单篇编辑会在 `cms_manifest_edits` 单独保存。旧 API 无法合并这些修改。若要保留升级后的修改回退，先停掉其他写入，使用新版以站主身份执行 `POST /api/admin/reindex`，确认成功并备份完整数据库和媒体，再用匹配的旧镜像、模板和配置在副本验证。若重建失败或版本不兼容，请勿用旧程序直接操作新库。恢复升级前的整套备份会丢弃备份之后的变更，请先单独保留当前数据。
 
 旧版标签操作造成的 `tags: null` 在首次升级重建时会自动修复。仅移除文章中值恰为 null 的标签字段，原始清单以 `backup:tags:` 开头的键保存在 `cms_options`。该记录仅用于核对清单，整站恢复仍需独立备份。

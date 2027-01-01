@@ -27,27 +27,3 @@ for asset in quillstack-* SHA256SUMS; do
     'any(.assets[]; .name==$name and .state=="uploaded" and .digest==$hash)' <<<"$uploaded" >/dev/null
 done
 echo "Verified all attached files for $VERSION." >> "$GITHUB_STEP_SUMMARY"
-
-image="ghcr.io/${GITHUB_REPOSITORY,,}"
-export DOCKER_CONFIG
-DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/qs-docker.XXXXXXXX")
-trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
-printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-for arch in amd64 arm64; do
-  base="quillstack-$VERSION-docker-linux-$arch"
-  tar -xOzf "$base.tar.gz" "$base/images.tar" | docker image load
-  for role in static web template api; do
-    ref="$image:$role-$VERSION"
-    [[ $(docker image inspect "$ref" --format '{{.Architecture}}') == "$arch" ]]
-    [[ $(docker image inspect "$ref" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}') == "$GITHUB_SHA" ]]
-    docker tag "$ref" "$ref-$arch"
-    docker push "$ref-$arch"
-  done
-done
-for role in static web template api; do
-  ref="$image:$role-$VERSION"
-  docker buildx imagetools create -t "$ref" "$ref-amd64" "$ref-arm64"
-  docker buildx imagetools inspect "$ref" --raw | jq -e \
-    '[.manifests[].platform|select(.os=="linux")|.architecture]|sort|unique==["amd64","arm64"]'
-  echo "- $ref (linux/amd64, linux/arm64)" >> "$GITHUB_STEP_SUMMARY"
-done

@@ -50,6 +50,8 @@ fn appearance_and_discovery_validation_matches_static_fields() {
         ("seo", json!({"rss":{"title":123}})),
         ("seo", json!({"rss":{"description":[]}})),
         ("seo", json!({"ogImageGenerationLimit":0.5})),
+        ("seo", json!({"ogImageCacheLimit":-1})),
+        ("seo", json!({"ogImageCacheLimit":1.5})),
         ("ogImage", json!({"slogan":false})),
     ] {
         let mut settings = initial.clone();

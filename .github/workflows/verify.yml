@@ -105,7 +105,7 @@ jobs:
           path: services/cms/target/debug/quillstack-cms
           if-no-files-found: error
           retention-days: 1
-      - run: npm run build:template
+      - run: npm run build:cms && npm run build:template
       - name: Run every Rust test, including individually isolated database tests
         env:
           MYSQL_CONTAINER: ${{ job.services.mysql.id }}

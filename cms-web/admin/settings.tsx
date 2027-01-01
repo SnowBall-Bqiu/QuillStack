@@ -145,7 +145,7 @@ export function Settings({ api, initial, onSave, jump }: {
           backToTop:{showAfter:Number(data.get('backToTop'))},
           sitemap:{enabled:data.has('sitemap'),changefreq:data.get('sitemapFrequency'),priority:Number(data.get('sitemapPriority'))},
           pagination:{postsPerPage:Number(data.get('page'))}, seo:{siteUrl:data.get('siteUrl'),
-            fallbackOgImage:data.get('fallback'),ogImageGenerationLimit:Number(data.get('ogLimit')),
+            fallbackOgImage:data.get('fallback'),ogImageCacheLimit:Number(data.get('ogLimit')),
             keywords:[...new Set(String(data.get('seoKeywords')).split(/\r?\n/).map(word=>word.trim()).filter(Boolean))],
             twitterHandle:String(data.get('twitterHandle')).trim(),
             rss:{enabled:rss,title:String(data.get('rssTitle')).trim(),description:String(data.get('rssDescription')).trim()}},
@@ -281,10 +281,11 @@ export function Settings({ api, initial, onSave, jump }: {
           </div>
         </section>
         <section>
-          <h2>静态构建分享图</h2>
-          <label className="preference-page-size">最多生成的文章分享图
-            <input name="ogLimit" type="number" min="0" step="1" required defaultValue={initial.seo?.ogImageGenerationLimit ?? 10}/>
+          <h2>社交分享图（OG）</h2>
+          <label className="preference-page-size">OG 图片最大缓存数量
+            <input name="ogLimit" type="number" min="0" step="1" required defaultValue={initial.seo?.ogImageCacheLimit ?? initial.seo?.ogImageGenerationLimit ?? 10}/>
           </label>
+          <p>复制公开页面的网址即可分享。CMS 按需生成分享图，文章数量不限。缓存满后会移除最久未使用的图片，填 0 则每次重新生成。</p>
           <div className="pair">
             {ogFields.map(([name,label,fallback])=><label key={name}>{label}
               <input name={'og-'+name} defaultValue={initial.ogImage?.[name] ?? fallback}/>

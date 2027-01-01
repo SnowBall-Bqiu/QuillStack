@@ -2,18 +2,18 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { matchesDomain, umamiOptions } from '../src/lib/umami-options.mjs';
 
-const usage = '用法：--target static|cms|isr --url 站点地址 [--api CMS接口地址] [--site 预期公开地址]';
+const usage = '用法：--target static|cms|isr --url 站点地址 [--site 预期公开地址]';
 class CheckError extends Error {}
 function check(valid, message) {
   if (!valid) throw new CheckError(message);
 }
 
-function address(raw, field, origin) {
+function address(raw, field) {
   const invalid = field + ' 地址无效，请使用无凭据、查询或片段的 HTTP(S) 地址。';
   check(typeof raw === 'string' && raw && !/[?#\\\s\x00-\x1f\x7f]/.test(raw), invalid);
-  check(origin ? !/^https?:(?!\/\/[^/])|^\/\/\//i.test(raw) : /^https?:\/\/[^/]/i.test(raw), invalid);
+  check(/^https?:\/\/[^/]/i.test(raw), invalid);
   let url;
-  try { url = new URL(raw, origin); } catch { throw new CheckError(invalid); }
+  try { url = new URL(raw); } catch { throw new CheckError(invalid); }
   check(/^https?:$/.test(url.protocol) && !url.username && !url.password, invalid);
   return url.href.replace(/\/+$/, '');
 }
@@ -22,12 +22,12 @@ function options(args) {
   let values;
   try {
     const text = { type: 'string' };
-    values = parseArgs({ args, options: { target: text, url: text, api: text, site: text } }).values;
+    values = parseArgs({ args, options: { target: text, url: text, site: text } }).values;
   } catch { throw new CheckError(usage); }
-  const { target, url, api, site } = values;
-  check(['static', 'cms', 'isr'].includes(target) && url && (api === undefined || target === 'cms'), usage);
+  const { target, url, site } = values;
+  check(['static', 'cms', 'isr'].includes(target) && url, usage);
   const web = address(url, '--url');
-  return { target, web, api: api === undefined ? web : address(api, '--api'),
+  return { target, web,
     site: site === undefined ? undefined : address(site, '--site') };
 }
 
@@ -47,7 +47,14 @@ async function read(request, base, path, type, limit = 8 << 20) {
       check(size <= limit, path + ' 超过检查大小上限。');
       chunks.push(bytes);
     }
-    const text = Buffer.concat(chunks).toString('utf8').trim();
+    const bytes = Buffer.concat(chunks);
+    if (type === 'card') {
+      check(response.headers.get('content-type')?.split(';')[0] === 'image/jpeg' &&
+        bytes.length > 4 && bytes.readUInt16BE(0) === 0xffd8 && bytes.readUInt16BE(bytes.length - 2) === 0xffd9,
+        'CMS 分享图未返回有效的 JPEG。');
+      return;
+    }
+    const text = bytes.toString('utf8').trim();
     check(text, path + ' 返回空内容。');
     if (type === 'json') {
       try { return JSON.parse(text); } catch { throw new CheckError(path + ' 未返回有效 JSON。'); }
@@ -120,24 +127,36 @@ function feed(xml, rss, site) {
   check(count, label + ' 缺少公开地址。');
 }
 
+// Only request a known image route on the explicitly supplied host. Never
+// follow arbitrary URLs in the HTML, even if the public site is different.
+async function checkCard(get, html, site, path) {
+  const head = html.split('</head>', 1)[0];
+  const image = head.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+  check(head.includes('<meta property="og:url" content="' + site + path + '"') &&
+    head.includes('<link rel="canonical" href="' + site + path + '"'), 'CMS 分享链接与规范地址不符。');
+  check(image?.startsWith(site + '/') && head.includes('<meta name="twitter:image" content="' + image + '"'),
+    'CMS 分享图地址无效。');
+  const route = image.slice(site.length);
+  check(path === '/' ? route === '/share/images/site'
+    : /^\/share\/images\/articles\/(?:[a-zA-Z0-9_~.-]|%[0-9A-F]{2})+$/.test(route) &&
+      new URL(route, site).pathname === route, 'CMS 分享图路径无效。');
+  await get(route, 'card');
+}
+
 export async function verifyDeployment(args, request = fetch) {
-  const { target, web, api, site } = options(args);
+  const { target, web, site } = options(args);
   const get = (path, type, limit) => read(request, web, path, type, limit);
-  const json = path => read(request, api, path, 'json');
+  const json = path => get(path, 'json');
   let settings, posts;
   if (target === 'cms') {
-    const runtime = await get('/runtime-config.json', 'json', 64 << 10);
-    const origin = new URL(web).origin;
-    address(runtime?.siteUrl, 'runtime-config.json 的 siteUrl', origin);
-    check(address(runtime?.apiBaseUrl, 'runtime-config.json 的 apiBaseUrl', origin) === api,
-      'API 地址不匹配。分域或独立路径部署请用 --api 指定受信地址。');
-    const health = await json('/healthz');
+    const health = await get('/healthz', 'json', 64 << 10);
     check(health?.ok === true, 'CMS 健康检查失败。');
     check(health.initialized === true, 'CMS 尚未初始化，请先在管理后台创建或导入站点。');
     check((await json('/api/public/readyz'))?.ok === true, 'CMS 就绪检查失败。');
     settings = await json('/api/public/settings');
     check(typeof settings?.siteTitle === 'string', 'CMS 站点设置无效。');
-    if (site) check(address(settings.seo?.siteUrl, 'CMS 公开地址') === site, 'CMS 公开地址与 --site 不符。');
+    const publicSite = address(settings.seo?.siteUrl, 'CMS 公开地址');
+    if (site) check(publicSite === site, 'CMS 公开地址与 --site 不符。');
     posts = await json('/api/public/archives');
     for (const entry of ['reader', 'admin']) {
       const path = entry === 'admin' ? '/admin/' : '/';
@@ -145,6 +164,14 @@ export async function verifyDeployment(args, request = fetch) {
       const asset = '/assets/' + entry + '.js';
       check(html.includes('src="' + asset + '"') || html.includes("src='" + asset + "'"), path + ' 缺少入口脚本。');
       await get(asset, 'js');
+      if (entry === 'reader') await checkCard(get, html, publicSite, path);
+    }
+    if (Array.isArray(posts) && posts.length) {
+      const slug = posts[0]?.slug;
+      check(typeof slug === 'string' && slug && !/[/\\]|^\.{1,2}$/.test(slug), '文章归档无效。');
+      const path = '/posts/' + encodeURIComponent(slug).replace(/[!'()*]/g,
+        c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+      await checkCard(get, await get(path), publicSite, path);
     }
   } else {
     const html = await get('/');
@@ -157,8 +184,8 @@ export async function verifyDeployment(args, request = fetch) {
   }
   check(Array.isArray(posts) && posts.every(post => typeof post?.slug === 'string' && typeof post.title === 'string'),
     target === 'cms' ? '文章归档无效。' : '搜索索引无效。');
-  if (settings.seo?.rss?.enabled !== false) feed(await read(request, api, '/rss.xml'), true, site);
-  if (settings.sitemap?.enabled) feed(await read(request, api, '/sitemap.xml'), false, site);
+  if (settings.seo?.rss?.enabled !== false) feed(await get('/rss.xml'), true, site);
+  if (settings.sitemap?.enabled) feed(await get('/sitemap.xml'), false, site);
   return target + ' 验收通过，公开文章 ' + posts.length + ' 篇' + umami(settings.readerServices, site) + '。';
 }
 

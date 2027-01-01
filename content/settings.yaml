@@ -182,8 +182,10 @@ theme:
 seo:
   # 站点正式地址：必须包含协议且末尾不要添加斜杠
   siteUrl: "https://demo.qs.js.cn"
-  # OG 图片生成上限：限制构建时自动生成的分享图片数量
+  # 纯静态版在构建时最多为多少篇文章生成专属分享图
   ogImageGenerationLimit: 10
+  # CMS 对所有公开文章按需生成分享图。这里仅控制内存中最多保留多少张，0 表示不保留
+  ogImageCacheLimit: 10
   # 默认 OG 图片：文章未生成专属图片时使用
   fallbackOgImage: "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&auto=format&fit=crop"
   # Twitter/X 用户名：用于分享卡片的站点账号标记

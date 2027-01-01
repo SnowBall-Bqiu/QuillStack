@@ -10,7 +10,7 @@ import './extensions.css';
 export interface Extension {
   pluginId:string; id:string; version:string; point:string;
   on?:'home'|'page'|'post'; title:string; content:string; summary?:string;
-  frequency?:'session'|'once'|'daily'; path?:string; shareUrl?:string;
+  frequency?:'session'|'once'|'daily'; path?:string;
   frameUrl?:string; assetUrl?:string; placement?:string; alt?:string; alternate?:boolean;
   effect?:'confetti'|'snow'|'sparkle';
 }
@@ -153,6 +153,6 @@ export function PluginPage({page,api}:{page:Extension;api:Client}){
   return <article className="mx-auto max-w-3xl space-y-6 px-5 py-28">
     <h1 className="text-3xl font-bold">{active.title}</h1>
     <MarkdownRenderer content={active.content} sanitize={sanitizer(api)}/>
-    {active.shareUrl && <ShareArticle title={active.title} url={api.url(active.shareUrl)}/>}
+    {active.path && <ShareArticle title={active.title} url={api.url(active.path)}/>}
   </article>;
 }

@@ -160,8 +160,8 @@ test('editor embeds playable uploads while library copy retains an attachment li
 });
 
 test('媒体库与直接上传的音视频经预览渲染后，私有请求仍指向原文件，保留文件名中的特殊字符', () => {
-  const api = new Client({ apiBaseUrl: 'https://cms.example/api-root', siteUrl: 'https://blog.example/site' });
-  const bases = [api.config.apiBaseUrl, api.config.siteUrl];
+  const api = new Client({ siteUrl: 'https://cms.example' });
+  const bases = [api.config.siteUrl, 'https://blog.example'];
   for (const [path, kind] of [['/files/录音 #1%.mp3', 'audio'], ['/uploads/课?程%23(2).mp4', 'video']]) {
     for (const name of [undefined, '原名']) {
       const markdown = editorMediaMarkdown(path, false, name);
@@ -171,11 +171,11 @@ test('媒体库与直接上传的音视频经预览渲染后，私有请求仍�
       assert.equal(src, mediaPath(path));
       const absolute = api.media(src);
       assert.ok(absolute);
-      for (const root of [absolute, api.config.siteUrl + src]) {
+      for (const root of [absolute, 'https://blog.example' + src]) {
         const request = privatePreviewRequest(api, root + '?expires=123#player', bases);
         assert.ok(request);
         const url = new URL(api.url(request));
-        assert.equal(url.pathname, '/api-root/api/admin/media');
+        assert.equal(url.pathname, '/api/admin/media');
         assert.deepEqual([...url.searchParams], [['path', path]]);
         assert.equal(unsupportedMediaPath(root, bases), undefined);
       }

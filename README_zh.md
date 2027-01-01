@@ -8,9 +8,11 @@
 
 你好，欢迎来到 QuillStack！这是一个由 SnowBall (@SnowBall-Bqiu) 发起的 NextJS 项目。
 
-默认运行 `npm run build` 生成纯静态博客。使用 `npm run build -- --target=cms` 构建 CMS 读者前台与站主后台，Rust 服务单独部署。
+运行 `npm run build` 即可生成纯静态博客。开发 CMS 时，`npm run dev:cms` 同时启动 Vite 前端热更新与 Rust 后端自动重启。首次使用请先完成[开发环境准备](docs/deployment.md#直接构建和开发)。
 
-**QuillStack 仍在完善中。** Linux 二进制包和 Docker 包都同时提供 CMS 前端和后端。后续版本将不再支持前后端分开部署。纯静态版仍可独立使用。[下载发布包](https://github.com/SnowBall-Bqiu/QuillStack/releases) · [安装说明](docs/release-packages.md) · [官方插件开发示例「白球」](plugins/baiqiu/README.md)
+**QuillStack 仍在完善中。** Linux 二进制包和 Docker 包都内置 CMS 前端和后端。读者页面、管理后台和 API 共用 `9100` 端口，本版起只支持同源一体部署。纯静态版仍可独立使用。[下载发布包](https://github.com/SnowBall-Bqiu/QuillStack/releases) · [安装说明](docs/release-packages.md) · [官方插件开发示例「白球」](plugins/baiqiu/README.md)
+
+[v2027.01.01 的 Compose 文件](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-compose.yaml) 默认使用 `ghcr.io/snowball-bqiu/quillstack:v2027.01.01`。需要跟随最新稳定版时，可将 CMS 镜像改为 `ghcr.io/snowball-bqiu/quillstack:latest`。独立静态站使用 `ghcr.io/snowball-bqiu/quillstack:static-v2027.01.01`。Docker 会自动选择 Linux amd64 或 arm64。
 
 首次在本机部署 CMS，可以运行 `npm run setup:cms` 选择 SQLite 或 MySQL，再执行 `docker compose --profile cms up -d --build`。纯静态部署可直接运行 `docker compose --profile static up -d --build`。
 
@@ -261,7 +263,8 @@ footer:
 | 字段 | 描述 |
 | --------------- | -------------- |
 | `siteUrl` | 静态构建必填，使用 HTTP(S) 域名根地址，例如 `https://blog.example.com` |
-| `ogImageGenerationLimit` | 构建时使用本地生成 OG 图的文章数量上限 |
+| `ogImageGenerationLimit` | 纯静态版构建时生成专属 OG 图的文章数量上限 |
+| `ogImageCacheLimit` | CMS 单个实例最多缓存的分享图数量。填 `0` 仍会生成图片，返回后不保留 |
 | `fallbackOgImage` | 本地生成图或封面不可用时的兜底分享图地址 |
 | `keywords` | SEO 关键词数组 |
 | `twitterHandle` | Twitter 账号 |
@@ -489,7 +492,9 @@ links:
 
 ## OG 图片生成
 
-项目在构建过程中会自动生成用于社交媒体分享的 Open Graph 图片。你也可以手动生成：
+直接复制公开页面的网址即可分享。CMS 在首份 HTML 中提供 Open Graph 和 Twitter Card 标签，所有已发布文章都可以按需生成 1200×630 的 JPEG 分享图。请将站点公开地址设置为社交平台能访问的域名。旧配置未填写 `seo.ogImageCacheLimit` 时会沿用 `seo.ogImageGenerationLimit` 的数值作为缓存上限。
+
+纯静态版在构建时生成分享图，也可手动执行以下命令。
 
 ```bash
 # 生成 OG 图片

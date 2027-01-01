@@ -3,7 +3,7 @@ import { registrations, sceneKeys, type Identity, type User } from './rules';
 
 // Keep the existing reader key. Never share a login across roles or API deployments.
 export function sessionKey(service: Client, role: User['role']) {
-  return 'qs-' + role + ':' + service.config.apiBaseUrl;
+  return 'qs-' + role + ':' + service.config.siteUrl;
 }
 
 export function restoreSession(key: string) {

@@ -26,7 +26,7 @@ import { readerLayout } from '@/lib/theme-pack';
 import { readerBranding, readerStyles, seasonForMonth } from '@/lib/reader-appearance';
 import type { FriendLinkSettings, SiteSettings } from '@/lib/types';
 import { Client, RequestError, type Post, type Results } from './api';
-import { boot, Failure, sanitizer } from './site';
+import { Failure, sanitizer } from './site';
 import { Community, FriendApplication, ReaderAccount, Thread } from './community/reader';
 import { Extensions, PluginPage, PostExtensions, type Extension } from './extensions';
 
@@ -143,7 +143,7 @@ async function page(api: Client, settings: SiteSettings) {
       <div className="relative">
         {!standalone && <ArticleBreadcrumb article={post}/>}
         <ArticleReader article={post} metrics={<span id="qs-header-metrics" data-loading="" className="contents" />} identity={identity} author={settings.author} canonicalUrl={canonicalUrl(api, settings, canonical)}
-          shareUrl={api.url((standalone ? '/share/pages/' : '/share/') + encodeURIComponent(post.id))} sanitize={sanitizer(api)}
+          sanitize={sanitizer(api)}
           previous={post.previous} next={post.next} related={post.related} seriesLinks={post.seriesLinks}>
           {!standalone && <PostExtensions/>}
           <Thread kind={standalone ? 'page' : 'article'} id={post.id}/>
@@ -304,7 +304,7 @@ async function page(api: Client, settings: SiteSettings) {
 
 }
 
-function Reader({api}: {api:Client}) {
+export function Reader({api}: {api:Client}) {
   const [view,set]=useState<ReactNode>();
   const [failure, setFailure] = useState<ReactNode>();
   useLayoutEffect(() => {
@@ -364,4 +364,3 @@ function Reader({api}: {api:Client}) {
       ? <div className="container mx-auto px-4 py-28"><ArticlesSkeleton /></div>
       : <ReaderLoading />))}</>;
 }
-boot(api=><Reader api={api}/>);

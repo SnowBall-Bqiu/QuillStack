@@ -102,7 +102,7 @@ jobs:
             console.log('All twelve legacy image manifests have been removed.');
           } else {
             assert.equal(process.env.PHASE,'finish');
-            assert.ok(versions.some(v=>tags(v).includes('latest') && tags(v).includes('cms-v2027.01.01')));
+            assert.ok(versions.some(v=>tags(v).includes('latest') && tags(v).includes('v2027.01.01')));
             assert.ok(versions.some(v=>tags(v).includes('static-v2027.01.01')));
             const v=versions.find(v=>v.name===sha);
             if(v) remove(v,marker,sha);

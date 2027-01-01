@@ -5,11 +5,11 @@ import { sections } from './jump-search';
 import { UnsavedContext } from './unsaved';
 import { AdminRouting, useAdminRouter } from './routing';
 import { leavesEditor } from './admin-history';
-import { AccountForm, useIdentity } from '../community/account';
+import { AccountForm } from '../community/account';
+import { useIdentity } from '../community/identity';
 import { ownerSettings } from './installation';
 import type { SiteSettings } from '@/lib/types';
 import { Client, errorText, RequestError, type Post } from '../api';
-import { boot } from '../site';
 import { Library } from './library';
 import { ArticleStage } from './article-stage';
 import { Editor } from './editor';
@@ -224,5 +224,7 @@ function Owner({ service }: { service: Client }) {
       </SignInPanel>}
   </div>;
 }
-document.documentElement.classList.add('qs-admin-theme');
-boot(api => <WorkspaceBoundary><Owner service={api} /></WorkspaceBoundary>,true);
+
+export function Admin({ api }: { api: Client }) {
+  return <WorkspaceBoundary><Owner service={api} /></WorkspaceBoundary>;
+}

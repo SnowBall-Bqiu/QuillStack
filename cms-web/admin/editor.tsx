@@ -82,7 +82,7 @@ export function Editor({api, settings, initial: opened, close, page=false}: {
   const [touched, check] = useState<Partial<Record<RequiredField,boolean>>>({});
   const [tags, updateTags] = useState(formatTags(initial.tags));
   const [date, setDate] = useState(localTime(initial.publishedAt));
-  const [immediate, setImmediate] = useState(() => openImmediate(initial, page, api.config.apiBaseUrl));
+  const [immediate, setImmediate] = useState(() => openImmediate(initial, page, api.config.siteUrl));
   const [initialImmediate, setInitialImmediate] = useState(immediate);
   const input = useRef<HTMLTextAreaElement>(null);
   const pendingSelection = useRef<[number, number] | null>(null);
@@ -153,7 +153,7 @@ export function Editor({api, settings, initial: opened, close, page=false}: {
     setInitial(latest);
     set(latest);
     setDate(localTime(latest.publishedAt));
-    const releaseNow = openImmediate(latest, page, api.config.apiBaseUrl);
+    const releaseNow = openImmediate(latest, page, api.config.siteUrl);
     setImmediate(releaseNow);
     setInitialImmediate(releaseNow);
     updateTags(formatTags(latest.tags));
@@ -216,7 +216,7 @@ export function Editor({api, settings, initial: opened, close, page=false}: {
     setPending('remove');setError('');
     try{
       await api.send('/api/admin/'+endpoint+versionQuery(),{method:'DELETE'});
-      if (!page) rememberDate(initial, true, api.config.apiBaseUrl);
+      if (!page) rememberDate(initial, true, api.config.siteUrl);
       close(label+'已删除');
     }
     catch(e){handleSaveError(e);}
@@ -226,7 +226,7 @@ export function Editor({api, settings, initial: opened, close, page=false}: {
     // resources with an authenticated request, never with a token in their URL.
     const ctrl = new AbortController();
     const urls: string[] = [];
-    const bases = [api.config.apiBaseUrl, mediaCopyBase(settings.seo?.siteUrl)]
+    const bases = [api.config.siteUrl, mediaCopyBase(settings.seo?.siteUrl)]
       .filter((base): base is string => !!base).sort((a, b) => b.length - a.length);
     let hint = unsupportedMediaPath(post.imageUrl || '', bases);
     const nodes = previewBody.current?.querySelectorAll('img, a[href], source, video, audio');
@@ -362,7 +362,7 @@ export function Editor({api, settings, initial: opened, close, page=false}: {
         ...(!page && {series:post.series?.trim() || '',seriesOrder:post.series?.trim() ? post.seriesOrder ?? null : null}),
         tags:parseTags(tags),
       },initial.id ? 'PUT' : 'POST');
-      if (!page && !revisionOnly) rememberDate(saved, immediate, api.config.apiBaseUrl);
+      if (!page && !revisionOnly) rememberDate(saved, immediate, api.config.siteUrl);
       close(revisionOnly ? '修订草稿已保存，原文仍公开' : draft ? '已保存为草稿' : scheduled ? '已安排定时发布' : label+'已发布');
     } catch (err) {handleSaveError(err);}
   }

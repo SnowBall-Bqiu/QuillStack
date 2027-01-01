@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Client, RequestError } from '../api';
 import { accountNameProblem, installationDatabase, readIdentity, restoreSession, sessionKey, storeSession, validSessionToken } from './session';
 
-const config = { siteUrl: 'https://blog.example', apiBaseUrl: 'https://api.example' };
+const config = { siteUrl: 'https://blog.example' };
 
 test('用户名和昵称按服务端的 Unicode 字符数校验，合法扩展汉字不会被截断', () => {
   assert.equal(accountNameProblem('  ' + '𠮷'.repeat(48) + ' ', '🌱'.repeat(48)), '');
@@ -12,7 +12,7 @@ test('用户名和昵称按服务端的 Unicode 字符数校验，合法扩展�
   assert.match(accountNameProblem('owner', '🌱'.repeat(49)), /昵称/);
 });
 
-test('同标签页刷新后可恢复会话，站主、读者和不同 API 独立退出', t => {
+test('同标签页刷新后可恢复会话，站主、读者和不同站点独立退出', t => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
   const data = new Map<string, string>();
   Object.defineProperty(globalThis, 'sessionStorage', {
@@ -29,10 +29,10 @@ test('同标签页刷新后可恢复会话，站主、读者和不同 API 独立
   });
 
   const client = new Client(config);
-  const other = new Client({ ...config, apiBaseUrl: 'https://api.example/other' });
+  const other = new Client({ siteUrl: 'https://other.example' });
   const owner = sessionKey(client, 'owner');
   const reader = sessionKey(client, 'reader');
-  assert.equal(reader, 'qs-reader:' + config.apiBaseUrl);
+  assert.equal(reader, 'qs-reader:' + config.siteUrl);
   assert.equal(restoreSession(owner), '');
   assert.ok(storeSession(owner, 'sample-owner'));
   assert.ok(storeSession(reader, 'sample-reader'));
@@ -95,7 +95,7 @@ test('首次安装兼容旧接口，仅在服务明确未配置令牌时要求�
   const signal = new AbortController().signal;
   let response: Response;
   t.mock.method(globalThis, 'fetch', async (url: string) => {
-    assert.equal(url, 'https://api.example/api/public/installation');
+    assert.equal(url, 'https://blog.example/api/public/installation');
     return response;
   });
   for (const status of [404, 405]) {

@@ -3,17 +3,18 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { needsReaderDocument, previewApiUrl, readReaderDocument, proxyReaderMedia, proxyMetrics } from '../../scripts/preview.mjs';
+import { backendReady } from './backend.mjs';
 
 const dev = fileURLToPath(new URL('.', import.meta.url));
 const root = resolve(dev, '../..');
 const host = '127.0.0.1';
-const port = Number(process.env.QS_WEB_PORT || 9100);
+const preview = process.argv.includes('--preview');
+if (process.argv.slice(2).some(arg => arg !== '--preview')) throw new Error('仅支持整套 CMS 开发或预览。');
+const port = Number(process.env.QS_WEB_PORT || (preview && process.env.PORT) || 9100);
 const apiPort = Number(process.env.QS_API_PORT || 8787);
 const web = 'http://' + host + ':' + port;
 const api = 'http://' + host + ':' + apiPort;
-const webOnly = process.argv.includes('--web');
-const apiOnly = process.argv.includes('--api');
+const shutdown = new AbortController();
 let server;
 let watcher;
 let stopping = false;
@@ -24,7 +25,10 @@ async function startWeb() {
   const { default: tailwind } = await import('tailwindcss');
   const src = resolve(root, 'src');
   const cms = resolve(root, 'cms-web');
-  const upstream = previewApiUrl(webOnly && process.env.CMS_API_URL || api);
+  const backend = '^/(?:api|share|files|uploads|images|healthz|rss\\.xml|sitemap\\.xml)(?:/|\\?|$)';
+  const media = '^/(?!posts?/|pages/|category/|tags/|admin/|@).*\\.(?:png|svg|jpe?g|gif|avif|webp|ico|bmp|tiff?|heic|heif|jxl)(?:\\?|$)';
+  const proxied = new RegExp(backend + '|' + media, 'i');
+  const ready = backendReady(host, apiPort, shutdown.signal);
   server = await createServer({
     root: dev,
     configFile: false,
@@ -34,6 +38,7 @@ async function startWeb() {
     css: { postcss: { plugins: [tailwind(resolve(cms, 'tailwind.config.ts'))] } },
     server: {
       host, port, strictPort: true,
+      proxy: { [backend]: api, [media]: api },
       fs: { allow: [dev, src, cms, resolve(root, 'node_modules')] },
     },
     plugins: [react(), {
@@ -41,11 +46,7 @@ async function startWeb() {
       configureServer(vite) {
         vite.middlewares.use(async (req, res, next) => {
           const path = req.url.split('?')[0];
-          if (path === '/api/metrics' && req.method === 'POST') return proxyMetrics(upstream,req,res);
-          if (path === '/runtime-config.json') {
-            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-            res.end(JSON.stringify({ siteUrl: '/', apiBaseUrl: upstream }));
-          } else if (path === '/favicon.ico') {
+          if (path === '/favicon.ico') {
             try {
               const bytes = await readFile(resolve(src, 'app/site-icon.ico'));
               res.writeHead(200, { 'Content-Type': 'image/x-icon', 'Cache-Control': 'no-cache' });
@@ -55,11 +56,29 @@ async function startWeb() {
               res.writeHead(404, { 'Cache-Control': 'no-store' }).end();
             }
           } else {
-            if (['GET', 'HEAD'].includes(req.method) && await proxyReaderMedia(upstream,new URL(req.url,web),req.method,res,req.headers)) return;
-            if (['GET', 'HEAD'].includes(req.method) && req.headers.accept?.includes('text/html')
-                && !path.startsWith('/@') && needsReaderDocument(path)) {
+            // Browsers request text/html. Preview crawlers often send */*.
+            // Leave Vite's module, stylesheet and HMR requests untouched.
+            const reader = /^\/(?:$|(?:posts?|pages|page|category|tags|archives|about|friends|search|account|plugins)(?:\/|$))/.test(path);
+            const documentRequest = ['GET', 'HEAD'].includes(req.method) && (reader || req.headers.accept?.includes('text/html'))
+              && !/^\/(?:@|admin(?:\/|$)|assets\/|index\.html$)/.test(path);
+            const proxyRequest = proxied.test(req.url);
+            if (proxyRequest || documentRequest) {
+              const online = await ready();
+              if (res.destroyed) return;
+              if (!online) {
+                res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '2' })
+                  .end('本地 CMS 尚未就绪，请检查 Rust 编译日志后刷新。');
+                return;
+              }
+            }
+            if (proxyRequest) return next();
+            if (documentRequest) {
               try {
-                const doc = await readReaderDocument(upstream, new URL(req.url, web), req.method);
+                const doc = await fetch(api + req.url, { method: req.method, redirect: 'manual', signal: AbortSignal.timeout(10000) });
+                if (doc.status === 308) {
+                  res.writeHead(308, { Location: doc.headers.get('location') }).end();
+                  return;
+                }
                 let body;
                 if (req.method !== 'HEAD') {
                   body = await doc.text();
@@ -103,17 +122,19 @@ async function startApi() {
   if (!token) throw new Error(tokenFile + ' 为空，请填写本地安装令牌。');
 
   const manifest = 'services/cms/Cargo.toml';
-  watcher = spawn('watchexec', [
+  const run = ['run', '--locked', '--manifest-path', manifest];
+  watcher = spawn(preview ? 'cargo' : 'watchexec', preview ? run : [
     '--stdin-quit', '--restart', '--shell=none',
     '-w', 'services/cms/src', '-w', manifest, '-w', 'services/cms/Cargo.lock',
-    '--', 'cargo', 'run', '--locked', '--manifest-path', manifest,
+    '--', 'cargo', ...run,
   ], {
     cwd: root, stdio: ['pipe', 'inherit', 'inherit'],
     env: {
       ...process.env,
-      CMS_BIND: host + ':' + apiPort,
-      CMS_SITE_URL: web, CMS_PUBLIC_API_URL: api,
-      CMS_ALLOWED_ORIGINS: web + ',http://localhost:' + port,
+      CMS_BIND: host + ':' + (preview ? port : apiPort),
+      CMS_DEV_VITE: preview ? '' : '1',
+      CMS_WEB_DIR: preview ? resolve(root, 'dist/cms') : '',
+      CMS_SITE_URL: web,
       CMS_CONTENT_DIR: 'content',
       CMS_ADMIN_TOKEN: token,
       DATABASE_URL: 'sqlite://' + data + '/dev.db?mode=rwc',
@@ -124,30 +145,32 @@ async function startApi() {
     },
   });
   watcher.once('error', err => {
-    console.error(err.code === 'ENOENT' ? '请安装 watchexec-cli 并将 watchexec 放入 PATH。' : err);
+    console.error(!preview && err.code === 'ENOENT' ? '请安装 watchexec-cli 并将 watchexec 放入 PATH。' : err);
     void stop(1);
   });
   watcher.once('exit', code => { if (!stopping) void stop(code ?? 1); });
-  console.log('Rust API  ' + api + '    首次安装令牌文件  ' + tokenFile);
+  console.log('首次安装令牌文件  ' + tokenFile);
 }
 
 async function stop(code = 0) {
   if (stopping) return;
   stopping = true;
+  shutdown.abort();
   process.exitCode = code;
-  watcher?.stdin.end();
+  if (preview) watcher?.kill('SIGINT');
+  else watcher?.stdin.end();
   await server?.close();
 }
 process.once('SIGINT', () => void stop());
 process.once('SIGTERM', () => void stop());
 
 try {
-  if (![port, apiPort].every(p => Number.isInteger(p) && p > 0 && p < 65536) || port === apiPort) {
+  if (!(preview ? [port] : [port, apiPort]).every(p => Number.isInteger(p) && p > 0 && p < 65536) || (!preview && port === apiPort)) {
     throw new Error('QS_WEB_PORT 和 QS_API_PORT 必须是不同的有效端口。');
   }
-  if (!apiOnly) await startWeb();
-  if (!webOnly && !stopping) await startApi();
-  if (server && !stopping) console.log('读者前台  ' + web + '/    站主后台  ' + web + '/admin/');
+  if (!preview) await startWeb();
+  if (!stopping) await startApi();
+  if (!stopping) console.log('读者前台  ' + web + '/    站主后台  ' + web + '/admin/');
 } catch (error) {
   console.error(error.code === 'ERR_MODULE_NOT_FOUND' ? '请先运行 npm ci 和 npm ci --prefix tools/cms-dev。' : error);
   await stop(1);

@@ -33,10 +33,12 @@ async function resolve(props:Props){
   return {source,settings,alternates};
 }
 export async function generateMetadata(props:Props){
-  const {source,alternates}=await resolve(props);
+  const {source,settings,alternates}=await resolve(props);
+  const images=[new URL(source.imageUrl || '/og/home.jpg',alternates.canonical).href];
   return {title:source.title, description:source.excerpt, alternates,
-    openGraph:{title:source.title,description:source.excerpt,url:alternates.canonical,
-      images:source.imageUrl ? [source.imageUrl] : ['/og/home.jpg']}};
+    openGraph:{title:source.title,description:source.excerpt,url:alternates.canonical,images},
+    twitter:{card:'summary_large_image',title:source.title,description:source.excerpt,images,
+      creator:settings.seo?.twitterHandle}};
 }
 export default async function Page(props:Props){
   const {source,settings,alternates}=await resolve(props);

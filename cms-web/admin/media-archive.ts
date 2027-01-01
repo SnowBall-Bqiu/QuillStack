@@ -4,18 +4,13 @@ import type { Asset } from './media-preview';
 
 const maxBytes = 256_000_000;
 
-// A preview URL may contain a reverse-proxy prefix. Only the path below the
-// configured API or site root belongs in the owner's media lookup. Never
-// attach owner credentials to the original URL, including on fallback.
+// Only look up same-origin images in the owner's media library. Never
+// attach owner credentials to an external URL, including on fallback.
 export function ownerImage(api: Client): LoadImage {
-  const roots = [api.config.apiBaseUrl, api.config.siteUrl]
-    .map(value => new URL(value.replace(/\/+$/, '') + '/'))
-    .sort((a, b) => b.pathname.length - a.pathname.length);
   return async (src, signal) => {
     const url = new URL(src);
-    const root = roots.find(r => url.origin === r.origin && url.pathname.startsWith(r.pathname));
-    if (root) {
-      const relative = url.pathname.slice(root.pathname.length - 1);
+    if (url.origin === api.config.siteUrl) {
+      const relative = url.pathname;
       if (api.mediaLink(relative) === api.url(relative)) {
         const path = decodeURIComponent(relative);
         try {

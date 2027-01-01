@@ -16,7 +16,7 @@
 
 ## 在 QuillStack 中使用
 
-1. 使用支持 `site.frame` 的 `edge-right` 位置的 CMS 前后端。打开「系统 → 插件管理」，选择 [baiqiu.zip](baiqiu.zip)。
+1. 使用支持 `site.frame` 的 `edge-right` 位置的 CMS 一体化部署包。打开「系统 → 插件管理」，选择 [baiqiu.zip](baiqiu.zip)。
 2. 核对插件 ID `quillstack.baiqiu`，确认前台展示、后台设置界面和本插件配置读写这四项权限。安装后点击启用。
 3. 默认是日常白球。在插件设置中勾选「小天使白球（带光环和翅膀）」并保存。取消勾选即可换回。刷新前台可立即看到新形象，已打开的前台也会定期检查更新。
 

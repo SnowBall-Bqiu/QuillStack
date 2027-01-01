@@ -33,7 +33,7 @@ export interface MetadataParams {
 
 // 获取站点完整 URL
 export function getSiteUrl(settings: SiteSettings): string {
-  return settings.seo?.siteUrl || 'https://example.com';
+  return (settings.seo?.siteUrl || 'https://example.com').replace(/\/+$/, '');
 }
 
 // 构建完整 URL
@@ -48,7 +48,7 @@ export function shouldGenerateLocalOg(
   index: number,
   limit: number
 ): boolean {
-  return index < limit;
+  return index >= 0 && index < limit;
 }
 
 // 获取 OG 图片 URL（本地或外部）
@@ -74,7 +74,7 @@ export function getOgImageUrl(
   if (type === 'category' || shouldGenerateLocalOg(index, limit)) {
     return {
       local: true,
-      url: `${siteUrl}/og/${type}-${slug}.jpg`,
+      url: `${siteUrl}/og/${type}-${encodeURIComponent(slug)}.jpg`,
       width: 1200,
       height: 630,
       alt: `${type === 'category' ? '分类' : '文章'}: ${slug}`,
@@ -84,7 +84,7 @@ export function getOgImageUrl(
   // 超限使用回退图片
   return {
     local: false,
-    url: settings.seo?.fallbackOgImage || `${siteUrl}/og/default.jpg`,
+    url: new URL(settings.seo?.fallbackOgImage || '/og/default.jpg', siteUrl).href,
     width: 1200,
     height: 630,
     alt: settings.siteTitle,
@@ -104,7 +104,7 @@ export function getArticleOgImage(
   if (shouldGenerateLocalOg(index, limit)) {
     return {
       local: true,
-      url: `${siteUrl}/og/article-${article.slug}.jpg`,
+      url: `${siteUrl}/og/article-${encodeURIComponent(article.slug)}.jpg`,
       width: 1200,
       height: 630,
       alt: article.imageHint || article.title,
@@ -115,7 +115,7 @@ export function getArticleOgImage(
   if (article.imageUrl) {
     return {
       local: false,
-      url: article.imageUrl,
+      url: new URL(article.imageUrl, siteUrl).href,
       width: 1200,
       height: 630,
       alt: article.imageHint || article.title,
@@ -125,7 +125,7 @@ export function getArticleOgImage(
   // 回退到默认图
   return {
     local: false,
-    url: settings.seo?.fallbackOgImage || `${siteUrl}/og/default.jpg`,
+    url: new URL(settings.seo?.fallbackOgImage || '/og/default.jpg', siteUrl).href,
     width: 1200,
     height: 630,
     alt: article.title,

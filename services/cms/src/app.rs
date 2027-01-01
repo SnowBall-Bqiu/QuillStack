@@ -118,11 +118,21 @@ async fn owner(State(state): State<App>, req: Request, next: Next) -> Response {
 async fn cors(State(state): State<App>, req: Request, next: Next) -> Response {
     let private = req.uri().path().starts_with("/api/community/")
         || req.uri().path().starts_with("/api/admin/");
+    // Optional static blogs may use anonymous reader counters. The CMS
+    // frontend, authenticated actions and owner API are always same-origin.
+    let counters = matches!(
+        req.uri().path(),
+        "/api/community/activity"
+            | "/api/community/thread"
+            | "/api/community/view"
+            | "/api/community/like"
+    );
     let origin = req.headers().get(ORIGIN).cloned().filter(|v| {
-        state
-            .origins
-            .iter()
-            .any(|item| item.as_bytes() == v.as_bytes())
+        counters
+            && state
+                .origins
+                .iter()
+                .any(|item| item.as_bytes() == v.as_bytes())
     });
     let mut res = if req.method() == Method::OPTIONS && origin.is_some() {
         StatusCode::NO_CONTENT.into_response()
@@ -142,17 +152,22 @@ async fn cors(State(state): State<App>, req: Request, next: Next) -> Response {
         headers.insert(ACCESS_CONTROL_ALLOW_ORIGIN, origin);
         headers.insert(
             ACCESS_CONTROL_ALLOW_HEADERS,
-            HeaderValue::from_static("authorization, content-type, range"),
+            HeaderValue::from_static("content-type"),
         );
         headers.insert(
             ACCESS_CONTROL_ALLOW_METHODS,
-            HeaderValue::from_static("GET, POST, PUT, DELETE, OPTIONS"),
+            HeaderValue::from_static("GET, POST, OPTIONS"),
         );
     }
     res
 }
 
+#[cfg(test)]
 pub fn router(state: App) -> Router {
+    with_web(state, Router::new(), public::og::Images::new(None))
+}
+
+pub fn with_web(state: App, web: Router<App>, images: public::og::Images) -> Router {
     let admins = Router::new()
         .route("/me", get(|| async { Json(json!({"role":"owner"})) }))
         .route("/articles", get(admin::list).post(admin::create))
@@ -207,7 +222,10 @@ pub fn router(state: App) -> Router {
             "/api/public/installation",
             get(crate::workspace::installation),
         )
-        .fallback(get(public::asset))
+        .merge(web)
+        .route("/", get(public::reader_home))
+        .fallback(get(crate::web::fallback))
+        .layer(axum::Extension(images))
         .layer(axum::Extension(crate::metrics::Store::default()))
         .layer(middleware::from_fn_with_state(state.clone(), cors))
         .with_state(state)
@@ -235,12 +253,49 @@ fn site_override(value: Option<&str>) -> Result<Option<String>> {
     Ok(Some(crate::public::base_address(address)?))
 }
 
+fn frontend(root: &std::path::Path, addr: &str, vite: bool) -> anyhow::Result<Router<App>> {
+    // Vite owns the frontend during local hot reloads, including the very
+    // first cargo run in a clean checkout. Release builds always load web/.
+    if cfg!(debug_assertions)
+        && vite
+        && addr
+            .parse::<std::net::SocketAddr>()
+            .is_ok_and(|a| a.ip().is_loopback())
+    {
+        return Ok(Router::new());
+    }
+    crate::web::routes(root).map_err(|e| {
+        anyhow::anyhow!(
+            "无法加载 CMS 前端 {}。请使用完整部署包或先运行 npm run build:cms。{e}",
+            root.display()
+        )
+    })
+}
+
 pub async fn run() -> anyhow::Result<()> {
     // A second start with a busy port or a malformed public URL must not
     // create media, migrate the database or seed a new site.
     let base_url = site_override(env_var("CMS_SITE_URL").as_deref())?;
-    public::configured_api()?;
-    let addr = env_var("CMS_BIND").unwrap_or_else(|| "0.0.0.0:8787".into());
+    let web_root = match env_var("CMS_WEB_DIR") {
+        Some(dir) => PathBuf::from(dir),
+        None => {
+            let exe = env::current_exe()?;
+            let package = exe
+                .parent()
+                .and_then(|bin| bin.parent())
+                .map(|root| root.join("web"));
+            package
+                .filter(|dir| dir.is_dir())
+                .unwrap_or_else(|| PathBuf::from("dist/cms"))
+        }
+    };
+    let addr = env_var("CMS_BIND").unwrap_or_else(|| "127.0.0.1:9100".into());
+    let web = frontend(
+        &web_root,
+        &addr,
+        env_var("CMS_DEV_VITE").as_deref() == Some("1"),
+    )?;
+    let images = public::og::Images::load(&web_root);
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     let url = env_var("DATABASE_URL").unwrap_or_else(|| "sqlite://cms.db?mode=rwc".into());
     let media = MediaStore::open(
@@ -290,9 +345,10 @@ pub async fn run() -> anyhow::Result<()> {
         .unwrap_or(32)
         .clamp(1, 4096);
     let origins = env_var("CMS_ALLOWED_ORIGINS")
-        .unwrap_or_else(|| "http://127.0.0.1:9100,http://localhost:9100".into())
+        .unwrap_or_default()
         .split(',')
         .map(|s| s.trim().trim_end_matches('/').to_string())
+        .filter(|s| !s.is_empty())
         .collect();
     crate::plugins::start(pool.clone()).await?;
     let state = Arc::new(Service {
@@ -306,7 +362,7 @@ pub async fn run() -> anyhow::Result<()> {
     crate::community::newsletter::start(state.clone());
     crate::media::cleanup::start(state.clone());
     eprintln!("QuillStack CMS 已在 {addr} 监听");
-    axum::serve(listener, router(state))
+    axum::serve(listener, with_web(state, web, images))
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
         })
@@ -317,6 +373,17 @@ pub async fn run() -> anyhow::Result<()> {
 #[cfg(test)]
 mod startup_tests {
     use super::*;
+
+    #[test]
+    fn only_loopback_vite_in_debug_can_start_without_a_build() {
+        let missing = std::path::Path::new("missing-dev-cms-dir");
+        assert_eq!(
+            frontend(missing, "127.0.0.1:8787", true).is_ok(),
+            cfg!(debug_assertions)
+        );
+        assert!(frontend(missing, "127.0.0.1:9100", false).is_err());
+        assert!(frontend(missing, "0.0.0.0:8787", true).is_err());
+    }
 
     #[test]
     fn seed_flags_and_public_site_override_are_checked_before_installation() {

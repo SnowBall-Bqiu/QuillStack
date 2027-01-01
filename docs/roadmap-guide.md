@@ -96,7 +96,7 @@ readerServices:
 
 ### 阅读、点赞与首页互动
 
-`communityUrl` 设为拥有同一批内容和相同 ID、slug 的 CMS 公开根地址，例如 `https://community.example.org`。该地址应同时提供读者页面与 `/api/`，本机可用 HTTP 回环地址。分域部署时将静态站来源加入 `CMS_ALLOWED_ORIGINS`。静态读者以匿名方式连接，使用随机访客标识去重。站点要求登录或人机验证时请在 CMS 端完成。阅读数和喜欢计数由互动策略控制，独立于 Umami、GA 与性能监控开关。配置前请向读者说明访客标识和互动请求的用途。
+`communityUrl` 设为拥有同一批内容和相同 ID、slug 的 CMS 公开根地址，例如 `https://community.example.org`。该地址应同时提供读者页面与 `/api/`，本机可用 HTTP 回环地址。若独立静态站位于另一个域名，可将其来源加入 `CMS_ALLOWED_ORIGINS`，仅开放匿名互动接口。静态读者以匿名方式连接，使用随机访客标识去重。站点要求登录或人机验证时请在 CMS 端完成。阅读数和喜欢计数由互动策略控制，独立于 Umami、GA 与性能监控开关。配置前请向读者说明访客标识和互动请求的用途。
 
 `activity: false` 可关闭首页侧栏。提供 CMS 接口时，首页读取 `GET /api/community/activity`。只使用文件时可以显式设置 `activity: true`，在 `content/reader-activity.json` 中维护公开摘要，重新构建。两种方式分别取热度、时间前五。热度按阅读数加点赞数的 3 倍和已审核评论数的 2 倍计算。示例中的 slug 请换成实际公开文章。文件模式不会自动增长计数，请只录入可公开的评论摘要。
 

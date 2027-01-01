@@ -42,7 +42,7 @@ const labels:Record<string,string> = {
   brandDescription:'品牌介绍',brandHref:'品牌链接',logoIcon:'品牌图标',madeIn:'署名',
   socialLinks:'社交链接',legalLinks:'法律链接',linkSections:'链接分栏',showHalo:'背景光效',
   showRss:'显示 RSS',rssLabel:'订阅名称',rssHref:'订阅地址',seo:'搜索与分享',siteUrl:'站点公开地址',
-  keywords:'关键词',twitterHandle:'X 账号',fallbackOgImage:'默认分享图',ogImageGenerationLimit:'分享图生成数量',
+  keywords:'关键词',twitterHandle:'X 账号',fallbackOgImage:'默认分享图',ogImageGenerationLimit:'静态文章分享图生成数量',ogImageCacheLimit:'CMS 分享图最大缓存数量',
   rss:'RSS',description:'说明',ogImage:'分享图',slogan:'标语',backgroundColor:'背景色',gradientEndColor:'渐变结束色',
   textColor:'文字颜色',secondaryTextColor:'次要文字颜色',tertiaryTextColor:'辅助文字颜色',
   articleRoutes:'文章别名',postsId:'/posts/ID',postId:'/post/ID',postSlug:'/post/slug',featured:'精选',

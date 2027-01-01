@@ -2,13 +2,17 @@ name: Release packages
 
 on:
   release:
-    types: [published]
+    types: [published, released]
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version label for a packaging rehearsal (no uploads to Releases or GHCR)'
+        description: 'Version label to build, for example v2027.01.01'
         required: true
         type: string
+      publish_images:
+        description: 'Refresh GHCR images for an existing release from main. Leaves release assets untouched.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,6 +33,7 @@ defaults:
 
 jobs:
   package:
+    if: github.event.action != 'released'
     name: Build and install Linux ${{ matrix.arch }}
     strategy:
       fail-fast: false
@@ -49,7 +54,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Build four images, package the frontend and API, then install from the archives
+      - name: Build the integrated CMS and static images, then install from the archives
         env:
           ARCH: ${{ matrix.arch }}
         run: bash .github/release/pack.sh
@@ -96,14 +101,13 @@ jobs:
           retention-days: 3
 
   publish:
-    name: Publish release assets and multi-architecture images
+    name: Publish verified release assets
     if: github.event_name == 'release' && github.event.action == 'published'
     needs: assemble
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
-      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -112,8 +116,41 @@ jobs:
         with:
           name: verified-packages
           path: packages
-      - name: Upload verified archives and publish matching GHCR tags
+      - name: Upload verified archives and checksums
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ github.event.release.id }}
         run: bash .github/release/publish.sh
+
+  images:
+    name: Publish versioned images and update latest for the current stable release
+    needs: [assemble, publish]
+    if: >-
+      !cancelled() && (
+        (github.event_name == 'release' && github.event.action == 'released') ||
+        (needs.assemble.result == 'success' && (
+          needs.publish.result == 'success' ||
+          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_images)
+        ))
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: github.event.action != 'released'
+        with:
+          name: verified-packages
+          path: packages
+      - name: Publish both platforms under one version tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROMOTE_ONLY: ${{ github.event.action == 'released' }}
+        run: |
+          command -v skopeo || (sudo apt-get update -qq && sudo apt-get install -y skopeo)
+          bash .github/release/publish-images.sh

@@ -14,6 +14,7 @@ mod readiness;
 mod site;
 #[cfg(test)]
 mod tests;
+mod web;
 mod workspace;
 
 fn main() -> anyhow::Result<()> {

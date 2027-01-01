@@ -430,10 +430,13 @@ async fn call(
         .await
         .unwrap();
     let status = response.status();
-    assert_eq!(
-        response.headers()["access-control-allow-origin"],
-        "http://localhost:9100"
-    );
+    if uri.starts_with("/api/admin/") {
+        assert!(
+            !response
+                .headers()
+                .contains_key("access-control-allow-origin")
+        );
+    }
     let bytes = to_bytes(response.into_body(), package::LIMIT)
         .await
         .unwrap();

@@ -90,7 +90,7 @@ pub fn settings(src: &Value) -> Value {
         ),
         (
             "seo",
-            "siteUrl ogImageGenerationLimit fallbackOgImage twitterHandle",
+            "siteUrl ogImageGenerationLimit ogImageCacheLimit fallbackOgImage twitterHandle",
         ),
         (
             "ogImage",

@@ -1,7 +1,0 @@
-*
-!Cargo.toml
-!Cargo.lock
-!src/
-!src/**
-!target/docker-registry/
-!target/docker-registry/**

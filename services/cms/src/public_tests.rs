@@ -9,36 +9,22 @@ use std::sync::Arc;
 use tower::ServiceExt;
 
 #[test]
-fn public_api_precedence_and_prefix_are_consistent_for_native_upgrades() {
-    let legacy = Some("http://old.example/api/");
-    assert_eq!(api_setting(Some(" / "), legacy).unwrap(), None);
-    assert_eq!(
-        api_setting(Some("  "), legacy).unwrap().as_deref(),
-        Some("http://old.example/api")
+fn link_metadata_uses_only_the_public_site_and_escapes_image_alt() {
+    let settings = json!({"seo":{"siteUrl":"https://blog.example/"}});
+    let meta = json!({"title":"Preview", "imageHint":"A \"cover\" <&>"});
+    let html = document_head(&settings, &meta, "/posts/a", "/share/images/articles/1").unwrap();
+    assert!(html.contains(
+        r#"property="og:image:secure_url" content="https://blog.example/share/images/articles/1""#
+    ));
+    assert!(
+        html.contains(r#"name="twitter:image:alt" content="A &quot;cover&quot; &lt;&amp;&gt;""#)
     );
-    assert_eq!(
-        api_setting(Some(" /网关/ "), legacy).unwrap().as_deref(),
-        Some("/%E7%BD%91%E5%85%B3")
-    );
-    assert_eq!(
-        api_setting(Some("HTTPS://API.Example:443/gateway/"), legacy)
+    let local = json!({"seo":{"siteUrl":"http://127.0.0.1:9100"}});
+    assert!(
+        !document_head(&local, &meta, "/", "/share/images/site")
             .unwrap()
-            .as_deref(),
-        Some("https://api.example/gateway")
+            .contains("og:image:secure_url")
     );
-    for invalid in [
-        "https://user:secret@example.org/",
-        "https:///example.org/",
-        "//example.org",
-        "ftp://example.org",
-        "/bad path",
-        "/bad\\path",
-        "/path?",
-        "https://api.example.org/#",
-    ] {
-        let error = api_setting(Some(invalid), legacy).unwrap_err();
-        assert!(!error.1.contains("secret"));
-    }
 }
 
 async fn call(router: &Router, path: &str, code: u16) -> (axum::http::HeaderMap, Vec<u8>) {
@@ -234,6 +220,75 @@ fn missing_page_uses_the_site_default_and_respects_enabled_reader_preferences() 
 }
 
 #[tokio::test]
+async fn bundled_frontend_and_api_are_served_from_one_listener() {
+    let root = tempfile::tempdir().unwrap();
+    let web = root.path();
+    for dir in ["admin", "assets"] {
+        std::fs::create_dir(web.join(dir)).unwrap();
+    }
+    for path in [
+        "admin/index.html",
+        "favicon.ico",
+        "assets/admin.css",
+        "assets/site.css",
+        "assets/reader.js",
+        "assets/reader.css",
+        "assets/chunk-123.js",
+        "assets/private.txt",
+    ] {
+        std::fs::write(web.join(path), path).unwrap();
+    }
+    assert!(crate::web::routes(web).is_err());
+    std::fs::write(web.join("assets/admin.js"), "admin").unwrap();
+    let app = Arc::new(app::Service {
+        pool: db::open("sqlite::memory:").await.unwrap(),
+        media: MediaStore::temporary(),
+        cache: Cache::new(false, None, 1024).unwrap(),
+        base_url: None,
+        token: None,
+        origins: vec![],
+    });
+    let router = app::with_web(app, crate::web::routes(web).unwrap(), og::Images::new(None));
+    let (headers, body) = call(&router, "/admin/?page=library", 200).await;
+    assert_eq!(body, b"admin/index.html");
+    assert_eq!(headers[CACHE_CONTROL], "no-store");
+    assert_eq!(
+        call(&router, "/admin?foo=1", 308).await.0[LOCATION],
+        "/admin/?foo=1"
+    );
+    assert_eq!(
+        call(&router, "/index.html?foo=1", 308).await.0[LOCATION],
+        "/?foo=1"
+    );
+    assert_eq!(
+        call(&router, "/search/page/3?q=demo&page=4", 308).await.0[LOCATION],
+        "/search?q=demo&page=3"
+    );
+    for (path, mime) in [
+        ("/assets/admin.js", "text/javascript"),
+        ("/assets/chunk-123.js", "text/javascript"),
+        ("/assets/site.css", "text/css"),
+        ("/favicon.ico", "image/x-icon"),
+        ("/healthz", "application/json"),
+    ] {
+        let (headers, bytes) = call(&router, path, 200).await;
+        assert!(!bytes.is_empty());
+        assert!(headers[CONTENT_TYPE].to_str().unwrap().starts_with(mime));
+    }
+    for path in [
+        "/assets/private.txt",
+        "/assets/missing.js",
+        "/admin/missing.js",
+        "/runtime-config.json",
+        "/api/unknown",
+        "/admin/%2E%2E/private",
+    ] {
+        call(&router, path, 404).await;
+    }
+    call(&router, "/api/admin/settings", 401).await;
+}
+
+#[tokio::test]
 async fn public_share_images_feed_and_sitemap() {
     let pool = db::open("sqlite::memory:").await.unwrap();
     let media = MediaStore::temporary();
@@ -311,7 +366,11 @@ async fn public_share_images_feed_and_sitemap() {
         "/friends?page=bad",
         "/search?q=%E4%B8%AD%E6%96%87&page=2",
     ] {
-        let endpoint = format!("/api/public/document{route}");
+        let endpoint = if route.is_empty() {
+            "/".to_string()
+        } else {
+            route.to_owned()
+        };
         let raw = String::from_utf8(call(&router, &endpoint, 200).await.1).unwrap();
         assert!(raw.contains("reader-fallback"));
         assert!(raw.contains("/assets/reader.css"));
@@ -335,7 +394,7 @@ async fn public_share_images_feed_and_sitemap() {
         call(&router, &format!("/api/public/document/{route}"), 404).await;
     }
     let html = String::from_utf8(call(&router, "/share/demo", 200).await.1).unwrap();
-    let api = api_root("https://blog.example").unwrap();
+    let api = "https://blog.example";
     assert!(html.contains(&format!(
         r#"property="og:image" content="{api}{image_path}""#
     )));
@@ -348,6 +407,8 @@ async fn public_share_images_feed_and_sitemap() {
     for path in [
         "/api/public/document/posts/%E4%B8%AD%E6%96%87",
         "/api/public/document/post/demo/",
+        "/posts/%E4%B8%AD%E6%96%87?utm_source=chat",
+        "/post/demo",
     ] {
         let (headers, body) = call(&router, path, 200).await;
         let html = String::from_utf8(body).unwrap();
@@ -372,15 +433,16 @@ async fn public_share_images_feed_and_sitemap() {
         assert!(html.contains(r#"href="/assets/reader.css""#));
         assert!(!html.contains("http-equiv"));
     }
-    let page_html = call(&router, "/api/public/document/pages/guide", 200)
-        .await
-        .1;
+    let page_html = call(&router, "/pages/guide", 200).await.1;
     assert!(
         String::from_utf8(page_html)
             .unwrap()
             .contains("<p>An independent page.</p>")
     );
     for path in [
+        "/posts/scheduled",
+        "/posts/missing",
+        "/pages/missing",
         "/api/public/document/posts/scheduled",
         "/api/public/document/posts/missing",
         "/api/public/document/pages/missing",
@@ -447,6 +509,7 @@ async fn public_share_images_feed_and_sitemap() {
         "/share/demo",
         image_path,
         "/uploads/cover.png",
+        "/posts/%E4%B8%AD%E6%96%87",
         "/rss.xml",
         "/sitemap.xml",
         "/api/public/document/posts/%E4%B8%AD%E6%96%87",

@@ -37,7 +37,7 @@ export const siteJumps = [
   { field: 'sitemapPriority', label: '文章收录优先级', group: '搜索与分享', keywords: 'sitemap priority' },
   { field: 'seoKeywords', label: '站点关键词', group: '搜索与分享', keywords: 'SEO keywords 搜索引擎' },
   { field: 'twitterHandle', label: 'X / Twitter 账号', group: '搜索与分享', keywords: 'SEO 社交分享 twitterHandle' },
-  { field: 'ogLimit', label: '静态构建分享图数量', group: '搜索与分享', keywords: 'OG 分享卡片 静态构建' },
+  { field: 'ogLimit', label: 'OG 图片最大缓存数量', group: '搜索与分享', keywords: 'OG 分享卡片 图片缓存 数量' },
   { field: 'og-slogan', label: '静态分享图标语', group: '搜索与分享', keywords: 'OG 分享图片 配色 模板' },
   { field: 'footerEnabled', label: '页脚设置', group: '页脚设置', keywords: '显示页脚 隐藏页脚 底部 footer' },
   { field: 'footerHalo', label: '显示背景光晕', group: '页脚设置', keywords: '页脚光效 光晕 背景' },

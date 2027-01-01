@@ -3,24 +3,14 @@ use crate::publication::{article_images, site_images};
 use std::collections::HashSet;
 
 #[test]
-fn renamed_media_redirects_keep_proxy_path_and_query_on_same_origin() {
+fn renamed_media_redirects_keep_query_on_same_origin() {
     use crate::public::alias_location;
     let target = "uploads/新 图.png";
     let encoded = "/uploads/%E6%96%B0%20%E5%9B%BE.png";
-    for root in [None, Some("/"), Some("https://api.example/")] {
-        assert_eq!(alias_location(target, None, root), encoded);
-    }
-    for root in [
-        "/gateway/",
-        "https://api.example/gateway",
-        "https://api.example/gateway/",
-    ] {
-        let url = alias_location(target, Some("v=a%20b&x=1"), Some(root));
-        assert_eq!(url, format!("/gateway{encoded}?v=a%20b&x=1"));
-    }
+    assert_eq!(alias_location(target, None), encoded);
     assert_eq!(
-        alias_location(target, None, Some("https://internal.example//v1/media/")),
-        format!("/v1/media{encoded}")
+        alias_location(target, Some("v=a%20b&x=1")),
+        format!("{encoded}?v=a%20b&x=1")
     );
 }
 

@@ -4,11 +4,13 @@ use crate::{
     site::*,
 };
 use axum::{
-    Json,
+    Extension, Json,
     extract::{Path, Query, State},
     http::{HeaderMap, HeaderValue, StatusCode, Uri, header::*},
     response::{Html, IntoResponse, Response},
 };
+#[path = "og.rs"]
+pub(crate) mod og;
 #[path = "reader_locale.rs"]
 mod reader_locale;
 use chrono::Utc;
@@ -175,25 +177,16 @@ pub async fn asset(State(s): State<App>, uri: Uri, headers: HeaderMap) -> Result
                 .and_then(|s| s.strip_prefix("public/"))
                 .filter(|p| portable(p))
                 .ok_or_else(Error::missing)?;
-            let url = alias_location(raw, uri.query(), configured_api()?.as_deref());
+            let url = alias_location(raw, uri.query());
             Ok(redirect_image(&url))
         }
         result => result,
     }
 }
 
-// A reverse proxy strips its mount point before forwarding this request.
-// Restore only the configured path. Never forward a query to a different host
-// or expose an internal API origin in the Location header.
-pub(crate) fn alias_location(raw: &str, query: Option<&str>, api: Option<&str>) -> String {
-    let base = api.and_then(|url| url.trim().parse::<Uri>().ok());
-    let prefix = base.as_ref().map_or("", |uri| uri.path().trim_matches('/'));
-    let mut target = String::new();
-    if !prefix.is_empty() {
-        target.push('/');
-        target.push_str(prefix);
-    }
-    target.push_str(&media_url(raw));
+// Redirect within the same origin, retaining the original query string.
+pub(crate) fn alias_location(raw: &str, query: Option<&str>) -> String {
+    let mut target = media_url(raw);
     if let Some(query) = query {
         target.push('?');
         target.push_str(query);
@@ -372,57 +365,6 @@ fn root(settings: &Value) -> Result<String> {
     base_address(field(&settings["seo"], "siteUrl"))
 }
 
-fn api_setting(primary: Option<&str>, legacy: Option<&str>) -> Result<Option<String>> {
-    // An explicit "/" selects the site origin, even with a legacy dev URL.
-    let Some(raw) = [primary, legacy]
-        .into_iter()
-        .flatten()
-        .map(str::trim)
-        .find(|s| !s.is_empty())
-        .filter(|s| *s != "/")
-    else {
-        return Ok(None);
-    };
-    let invalid = || {
-        Error::bad(
-            "CMS_PUBLIC_API_URL 或 CMS_API_URL 需为无凭据、查询和锚点的 HTTP(S) 地址或站内路径",
-        )
-    };
-    if raw.contains('\\') || raw.chars().any(|c| c.is_whitespace() || c.is_control()) {
-        return Err(invalid());
-    }
-    if raw.starts_with('/') && !raw.starts_with("//") {
-        let origin = "https://site.invalid";
-        let absolute = base_address(&format!("{origin}{raw}")).map_err(|_| invalid())?;
-        let path = absolute.strip_prefix(origin).ok_or_else(invalid)?;
-        return Ok((!path.is_empty()).then(|| path.to_owned()));
-    }
-    let valid_scheme = raw.split_once("://").is_some_and(|(scheme, rest)| {
-        (scheme.eq_ignore_ascii_case("https") || scheme.eq_ignore_ascii_case("http"))
-            && !rest.starts_with('/')
-    });
-    if !valid_scheme {
-        return Err(invalid());
-    }
-    base_address(raw).map(Some).map_err(|_| invalid())
-}
-
-pub(crate) fn configured_api() -> Result<Option<String>> {
-    api_setting(
-        std::env::var("CMS_PUBLIC_API_URL").ok().as_deref(),
-        std::env::var("CMS_API_URL").ok().as_deref(),
-    )
-}
-
-fn api_root(site: &str) -> Result<String> {
-    // Do not infer public origins from the request's forwarding headers.
-    match configured_api()? {
-        Some(path) if path.starts_with('/') => Ok(format!("{site}{path}")),
-        Some(url) => Ok(url),
-        None => Ok(site.to_owned()),
-    }
-}
-
 fn canonical(base: &str, meta: &Value) -> String {
     format!("{base}/posts/{}", segment(field(meta, "slug")))
 }
@@ -447,30 +389,57 @@ pub async fn share(State(s): State<App>, Path(id): Path<String>) -> Result<Html<
     )
 }
 
-pub async fn share_image(State(s): State<App>, Path(id): Path<String>) -> Result<Response> {
+pub async fn share_image(
+    State(s): State<App>,
+    Extension(images): Extension<og::Images>,
+    Path(id): Path<String>,
+) -> Result<Response> {
     let mut tx = s.pool.begin().await?;
     let meta = visible_article(&mut tx, &id).await?;
-    cover(&s, &mut tx, &meta).await
+    preview_image(&s, tx, &meta, &images, true).await
 }
 
-pub async fn site_image(State(s): State<App>) -> Result<Response> {
-    let mut tx = s.pool.begin().await?;
-    cover(&s, &mut tx, &Value::Null).await
+pub async fn site_image(
+    State(s): State<App>,
+    Extension(images): Extension<og::Images>,
+) -> Result<Response> {
+    let tx = s.pool.begin().await?;
+    preview_image(&s, tx, &Value::Null, &images, false).await
 }
 
-pub async fn page_image(State(s): State<App>, Path(id): Path<String>) -> Result<Response> {
+pub async fn page_image(
+    State(s): State<App>,
+    Extension(images): Extension<og::Images>,
+    Path(id): Path<String>,
+) -> Result<Response> {
     let mut tx = s.pool.begin().await?;
     let meta = crate::pages::get(&mut tx, &id, false).await?;
     if !visible(&meta, Utc::now().timestamp_millis()) {
         return Err(Error::missing());
     }
-    cover(&s, &mut tx, &meta).await
+    preview_image(&s, tx, &meta, &images, false).await
 }
 
-/// Resolve the current cover at request time. A shared media file can remain
-/// public for other posts, while a withdrawn post's own preview returns 404.
-pub(crate) async fn cover(s: &App, tx: &mut sqlx::AnyConnection, meta: &Value) -> Result<Response> {
-    let settings = s.settings(tx).await?;
+// The caller has checked publication in this transaction. Do not occupy a
+// database connection while waiting for the renderer or for another request.
+pub(crate) async fn preview_image(
+    s: &App,
+    mut tx: sqlx::Transaction<'_, sqlx::Any>,
+    meta: &Value,
+    images: &og::Images,
+    article: bool,
+) -> Result<Response> {
+    let settings = images.settings(s, &mut tx).await?;
+    tx.commit().await?;
+    if let Some(bytes) = images.image(&settings, meta, article).await {
+        return Ok((
+            [(CONTENT_TYPE, "image/jpeg"), (CACHE_CONTROL, "no-store")],
+            bytes,
+        )
+            .into_response());
+    }
+    // If a custom installation lacks fonts, use the original public artwork.
+    let mut conn = s.pool.acquire().await?;
     for src in [
         field(meta, "imageUrl"),
         field(&settings["seo"], "fallbackOgImage"),
@@ -485,7 +454,7 @@ pub(crate) async fn cover(s: &App, tx: &mut sqlx::AnyConnection, meta: &Value) -
             if !crate::media::media_type(&path).is_some_and(|mime| mime.starts_with("image/")) {
                 continue;
             }
-            match media_response(s, tx, &path, false, &HeaderMap::new()).await {
+            match media_response(s, &mut conn, &path, false, &HeaderMap::new()).await {
                 Ok(mut response) => {
                     response
                         .headers_mut()
@@ -538,13 +507,25 @@ pub fn share_html(
 
 fn document_head(settings: &Value, meta: &Value, path: &str, image_path: &str) -> Result<String> {
     let base = root(settings)?;
-    let api = api_root(&base)?;
     let canonical = format!("{base}{path}");
-    let absolute_image = format!("{api}{image_path}");
+    // Only the configured public site can supply an origin. Never trust
+    // Host or forwarded headers when returning metadata to link crawlers.
+    let absolute_image = format!("{base}{image_path}");
     let url = escape(&canonical);
     let title = escape(field(meta, "title"));
     let description = escape(field(meta, "excerpt"));
     let image = escape(&absolute_image);
+    let secure_image = if base.starts_with("https://") {
+        format!(r#"<meta property="og:image:secure_url" content="{image}">"#)
+    } else {
+        String::new()
+    };
+    let hint = field(meta, "imageHint").trim();
+    let alt = if hint.is_empty() {
+        title.clone()
+    } else {
+        escape(hint)
+    };
     let identity = Identity::new(
         settings,
         path.starts_with("/posts/").then(|| field(meta, "slug")),
@@ -586,7 +567,7 @@ fn document_head(settings: &Value, meta: &Value, path: &str, image_path: &str) -
     } else {
         format!(
             r#"<link rel="alternate" type="application/rss+xml" href="{}/rss.xml">"#,
-            escape(&api)
+            escape(&base)
         )
     };
     let keywords = settings["seo"]["keywords"]
@@ -610,10 +591,11 @@ fn document_head(settings: &Value, meta: &Value, path: &str, image_path: &str) -
 <title>{page_title}</title><link rel="canonical" href="{url}">{feed}{seo}
 <meta name="description" content="{description}"><meta property="og:type" content="{kind}">
 <meta property="og:locale" content="{locale}"><meta property="og:title" content="{title}"><meta property="og:site_name" content="{site}">
-<meta property="og:description" content="{description}"><meta property="og:image" content="{image}">
+<meta property="og:description" content="{description}"><meta property="og:image" content="{image}">{secure_image}
+<meta property="og:image:alt" content="{alt}">
 <meta property="og:url" content="{url}">{dates}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{title}"><meta name="twitter:description" content="{description}">
-<meta name="twitter:image" content="{image}"><script type="application/ld+json">{schema}</script>"#
+<meta name="twitter:image" content="{image}"><meta name="twitter:image:alt" content="{alt}"><script type="application/ld+json">{schema}</script>"#
     ))
 }
 
@@ -658,7 +640,7 @@ pub async fn rss(State(s): State<App>) -> Result<Response> {
     let mut xml = format!(
         r#"<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>{title}</title><link>{}</link><description>{description}</description><language>{language}</language><generator>QuillStack</generator><lastBuildDate>{last}</lastBuildDate><atom:link href="{}/rss.xml" rel="self" type="application/rss+xml"/>"#,
         escape(&base),
-        escape(&api_root(&base)?)
+        escape(&base)
     );
     for item in items {
         let author = Identity::new(&settings, item["slug"].as_str()).author;

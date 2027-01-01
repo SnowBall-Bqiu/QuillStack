@@ -58,7 +58,13 @@ async function verify(name) {
   });
   const page = await user('/api/public/articles/resolve?prefix=posts&key=release-check');
   assert.equal(page.content, 'Hello from the release');
-  assert.ok((await user('/posts/release-check')).includes('/assets/reader.js'));
+  const html = await user('/posts/release-check');
+  assert.ok(html.includes('/assets/reader.js'));
+  const image = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+  assert.ok(image?.startsWith(url + '/share/images/articles/'));
+  const card = await user(image.slice(url.length), { binary: true });
+  assert.ok(card.length > 1000 && card[0] === 0xff && card[1] === 0xd8);
+  await user('/runtime-config.json', { status: 404 });
   await user('/api/admin/articles', { status: 401 });
   const bundle = unzipSync(await author('/api/admin/export?project=true', { binary: true }));
   assert.ok(bundle['package.json']?.length && bundle['content/sitedoc.yaml']?.length);
@@ -75,36 +81,27 @@ try {
   compose('down', '--volumes', '--remove-orphans');
 }
 
-// Use packaged host Nginx configurations, with no Compose network or service aliases.
-function nginx(name, folder, dir, root) {
+// Only the independent static site uses Nginx. The CMS must serve the real
+// reader, admin UI, generated cards and API directly from the Linux archive.
+try {
   run(
     'run',
     '-d',
     '--name',
-    project + '-' + name,
+    project + '-static',
     '--network',
     'host',
     '--pull',
     'never',
     '-v',
-    join(folder, 'nginx.conf') + ':/etc/nginx/conf.d/default.conf:ro',
+    join(stat, 'nginx.conf') + ':/etc/nginx/conf.d/default.conf:ro',
     '-v',
-    join(folder, dir) + ':' + root + ':ro',
-    IMAGE + ':' + name + '-' + VERSION,
+    join(stat, 'html') + ':/opt/quillstack-static/html:ro',
+    IMAGE + ':static-' + VERSION,
   );
-}
-try {
-  nginx('web', native, 'web', '/opt/quillstack/web');
-  nginx('static', stat, 'html', '/opt/quillstack-static/html');
   const env = { ...process.env, CMS_ADMIN_TOKEN: token, QUILLSTACK_DATA: work };
   const launch = (task) =>
-    withServer(
-      join(native, 'start.sh'),
-      [],
-      { cwd: work, env },
-      'http://127.0.0.1:8787/healthz',
-      task,
-    );
+    withServer(join(native, 'start.sh'), [], { cwd: work, env }, url + '/healthz', task);
   await launch(() => verify('Native ' + ARCH));
   await launch(async () => {
     assert.ok((await user('/api/public/readyz')).ok);
@@ -112,5 +109,5 @@ try {
     await note('Native ' + ARCH + ' retained the article after restart.');
   });
 } finally {
-  run('rm', '-f', project + '-web', project + '-static');
+  run('rm', '-f', project + '-static');
 }

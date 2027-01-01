@@ -12,7 +12,10 @@
 !src/**
 !cms-web/
 !cms-web/**
-!services/cms/src/document.rs
+!services/cms/Cargo.toml
+!services/cms/Cargo.lock
+!services/cms/src/
+!services/cms/src/**
 !deploy/
 !deploy/*.conf
 !scripts/

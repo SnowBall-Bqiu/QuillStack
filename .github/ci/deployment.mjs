@@ -21,8 +21,12 @@ const [settings, archives] = await Promise.all([
 const search = await readers[0]('/search-index.json');
 assert.deepEqual(archives.map((item) => item.slug).sort(), search.map((item) => item.slug).sort());
 const flags = settings.articleRoutes ?? {};
+const original = parse(await readFile('content/sitedoc.yaml', 'utf8')).articles;
+const ids = new Map(original.map((entry) => [entry.slug, entry.id]));
 let count = 0;
-for (const { slug, id } of archives) {
+for (const { slug } of archives) {
+  const id = ids.get(slug);
+  assert.ok(id);
   const routes = ['/posts/' + slug];
   if (flags.postsId) routes.push('/posts/' + id);
   if (flags.postSlug) routes.push('/post/' + slug);
@@ -60,7 +64,7 @@ execFileSync(
     '--wait',
     '--wait-timeout',
     '120',
-    'api',
+    'cms',
   ],
   { stdio: 'inherit' },
 );
@@ -74,7 +78,6 @@ const project = unzipSync(await admin('/api/admin/export?project=true', { binary
 const posts = parse(Buffer.from(project['content/sitedoc.yaml']).toString()).articles;
 assert.equal(posts.length, archives.length);
 assert.ok(!posts.some((post) => post.id === key));
-const original = parse(await readFile('content/sitedoc.yaml', 'utf8')).articles;
 const articleFile = (path) => (path.startsWith('content/') ? path : 'content/posts/' + path);
 for (const post of posts) {
   const source = original.find((item) => item.id === post.id);
@@ -98,5 +101,5 @@ for (const [name, bytes] of Object.entries(project)) {
   await writeFile(target, bytes, { flag: 'wx' });
 }
 await note(
-  'Recreated the API with the original volume. All public posts match and the private draft stayed out of the export.',
+  'Recreated the CMS with the original volume. All public posts match and the private draft stayed out of the export.',
 );

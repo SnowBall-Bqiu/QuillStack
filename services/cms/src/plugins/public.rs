@@ -197,9 +197,10 @@ pub async fn share(
 }
 pub async fn share_image(
     State(s): State<App>,
+    axum::Extension(images): axum::Extension<crate::public::og::Images>,
     Path((id, key)): Path<(String, String)>,
 ) -> Result<Response> {
     let mut tx = s.pool.begin().await?;
     let meta = page_metadata(&mut tx, &id, &key).await?;
-    crate::public::cover(&s, &mut tx, &meta).await
+    crate::public::preview_image(&s, tx, &meta, &images, false).await
 }

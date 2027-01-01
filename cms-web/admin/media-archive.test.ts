@@ -5,7 +5,7 @@ import { Client } from '../api';
 import { downloadArchive, ownerImage } from './media-archive';
 import type { Asset } from './media-preview';
 
-const api = new Client({ siteUrl: 'https://blog.example', apiBaseUrl: 'https://api.example' }, 'owner-test');
+const api = new Client({ siteUrl: 'https://blog.example' }, 'owner-test');
 const file = (url: string, name?: string): Asset => ({ url, name, size: 4, public: false, storage: 'local' });
 
 test('批量下载依次鉴权取回原件，使用安全的不重名文件，并在触发下载后释放地址', async t => {
@@ -44,7 +44,7 @@ test('批量下载依次鉴权取回原件，使用安全的不重名文件，�
     });
   }
   await downloadArchive(api, assets, (n, total) => progress.push([n, total]), controller.signal);
-  assert.deepEqual(paths, assets.map(a => 'https://api.example/api/admin/media?path=' + encodeURIComponent(a.url)));
+  assert.deepEqual(paths, assets.map(a => 'https://blog.example/api/admin/media?path=' + encodeURIComponent(a.url)));
   assert.deepEqual(progress, assets.map((_, i) => [i + 1, assets.length]));
   assert.ok(click && archive);
   assert.equal(archive.type, 'application/zip');
@@ -100,9 +100,8 @@ test('取消正在读取的流时释放读取器，不请求下一个文件', as
   assert.ok(cancelled && !body.locked);
 });
 
-test('合订本读取私有图时移除代理前缀，原图地址只解码一次，外部请求没有站主凭据', async t => {
-  const prefixed = new Client({siteUrl:'https://blog.example', apiBaseUrl:'https://api.example/gateway'}, 'owner-test');
-  const load = ownerImage(prefixed);
+test('合订本读取私有图时使用同源地址，原图地址只解码一次，外部请求没有站主凭据', async t => {
+  const load = ownerImage(api);
   const calls: Array<[string, string | null, RequestCredentials | undefined]> = [];
   t.mock.method(globalThis, 'fetch', async (url: string | URL, init: RequestInit) => {
     calls.push([String(url),new Headers(init.headers).get('Authorization'), init.credentials]);
@@ -110,14 +109,14 @@ test('合订本读取私有图时移除代理前缀，原图地址只解码一�
   });
   const signal = new AbortController().signal;
   for(const src of [
-    'https://api.example/gateway/images/%E5%9B%BE%20%2523.png?v=2',
+    'https://blog.example/images/%E5%9B%BE%20%2523.png?v=2',
     'https://blog.example/media/a.jpg',
     'https://api.example/gateway2/uploads/other.png',
     'https://cdn.example/uploads/foreign.png',
   ]) await load(src,signal);
   assert.deepEqual(calls,[
-    ['https://api.example/gateway/api/admin/media?path='+encodeURIComponent('/images/图 %23.png'),'Bearer owner-test',undefined],
-    ['https://api.example/gateway/api/admin/media?path='+encodeURIComponent('/media/a.jpg'),'Bearer owner-test',undefined],
+    ['https://blog.example/api/admin/media?path='+encodeURIComponent('/images/图 %23.png'),'Bearer owner-test',undefined],
+    ['https://blog.example/api/admin/media?path='+encodeURIComponent('/media/a.jpg'),'Bearer owner-test',undefined],
     ['https://api.example/gateway2/uploads/other.png',null,'omit'],
     ['https://cdn.example/uploads/foreign.png',null,'omit'],
   ]);

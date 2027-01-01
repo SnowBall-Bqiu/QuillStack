@@ -50,7 +50,7 @@ export async function runCheck(browser, name, site) {
   const verify = new Script('(' + code + '\n)', { filename: file }).runInThisContext();
   const start = await browser.newPage();
   try {
-    await start.goto(site + (name === 'community' ? '/runtime-config.json' : '/search-index.json'));
+    await start.goto(site + (name === 'community' ? '/healthz' : '/search-index.json'));
     const result = await verify(start);
     if (name === 'reader') {
       assert.ok(result.direct >= 4 && result.interactive >= 16);

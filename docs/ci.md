@@ -9,7 +9,7 @@
 | Node and builds | 在 Linux 和 Windows 使用锁文件安装依赖。检查源码、格式、双端类型和所有 Node 用例，有失败、跳过、取消或待办用例时阻止通过，再构建静态站、CMS 前端、模板及公开 JSON 和 ZIP。 |
 | Rust, SQLite, MySQL and migration | 运行 rustfmt、Clippy、默认测试和逐项独立测试。每项 MySQL 测试使用新的空库，按名称比对已注册和实际通过的 Rust 用例。真实 API 演练 SQLite → MySQL → SQLite、损坏包、过期快照、私有草稿、媒体、统计配置及重启。另对两个引擎执行独立的停机备份恢复和索引升级。 |
 | Rust / Windows | 在 Windows 构建并运行 Rust 常规和旧配置兼容用例。 |
-| Docker deployment | 在独立项目和卷运行静态站、CMS 和 API。验证就绪状态、旧链接、资源和访问边界，重建 API 容器，检查草稿和持久数据。解压 CMS 导出的完整工程，重新安装依赖、检查类型并构建。 |
+| Docker deployment | 在独立项目和数据卷中启动静态站与一体化 CMS。验证就绪状态、旧链接、公开页面、分享图和访问边界，重建 CMS 容器后核对草稿与持久数据。解压 CMS 导出的完整工程，重新安装依赖、检查类型并构建。 |
 | Reader | 用 Chromium、Firefox、WebKit 检查读者页面、禁用脚本、浏览器后退、Umami Cloud 模拟授权与撤回。另检查增量复用和真实 Next.js ISR 更新与撤稿。 |
 | CMS functional E2E | Chromium、Firefox 和 WebKit 各用一个新数据库。站主首次安装、退出重登、开放注册、保存并发布草稿。移动端读者注册、点赞、提交评论。访客在审核前看不到评论，站主批准后可见，撤稿后文章地址返回 404。业务接口全部连接真实 Rust 服务。 |
 | Real Umami | 分别启动临时 PostgreSQL 和自托管 v2.20.2、v3.5.1。三个浏览器访问静态、CMS、ISR 以及 CMS 互动流程，逐项对照真实入库事件及页面路径，检查查询串与撤回行为。 |
@@ -34,6 +34,10 @@ Node 输出及 Rust 用例清单保留 7 天。Linux 调试版 API 仅在同次�
 
 ## 发布工作流
 
-[Release packages](../.github/workflows/release.yml) 在 GitHub Release 发布时按标签提交构建。Linux amd64 与 arm64 各自使用原生运行器。从四个容器镜像中提取对应的可执行文件、前端和模板，重建前端源码，解压产物并检查离线部署、原生服务、首次建站、文章读取、完整工程导出与重启。校验同一提交后，上传[部署附件](release-packages.md)和 SHA256SUMS，并推送对应版本的多架构镜像。
+[Release packages](../.github/workflows/release.yml) 在 GitHub Release 发布时按标签提交构建。Linux amd64 与 arm64 各自使用原生运行器。从 `cms` 和 `static` 两个镜像中提取对应的可执行文件、前端、字体和模板，重建前端源码，解压产物并检查离线部署、原生服务、首次建站、文章读取、完整工程导出与重启。校验同一提交后，上传[部署附件](release-packages.md)和 SHA256SUMS，并推送对应版本的多架构镜像。
 
-可在 Actions 的 **Release packages** 页面用 **Run workflow** 填入预定标签演练。演练只产生临时 Actions 构建产物，正式发布任务跳过。正式发布时先确认目标提交的 **Full verification** 全部通过。只在发布任务授予仓库内容及软件包写入权限。已存在的附件只有在摘要相符时才会复用，避免覆盖维护者上传的文件。
+正式发布前请确认目标提交的 **Full verification** 全部通过。发布任务只在需要时申请对应的写入权限。已有附件的摘要必须与构建产物一致，否则工作流会停止，避免意外覆盖。
+
+CMS 镜像标签直接使用版本号，例如 `ghcr.io/snowball-bqiu/quillstack:v2027.01.01`。发布流程从已验证的两个离线包生成多架构索引。仅当 GitHub 将该版本标为最新稳定版时，才把同一索引也标为 `latest` 并核对摘要。预发布版和旧版本重建不会覆盖它。预发布转正时复用已经发布的镜像。独立静态站只发布 `static-<版本号>`。
+
+在 Actions 的 **Release packages** 页面选择 **Run workflow**，填入版本号即可演练。默认只生成临时构建产物。若要为已有 Release 重建镜像，在 `main` 上勾选 `publish_images`。该操作会更新 GHCR，保留现有 Release 附件。需要同步更换附件时，请核对构建提交，并按实际保留和替换的文件重新生成 `SHA256SUMS`。

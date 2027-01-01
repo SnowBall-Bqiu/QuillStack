@@ -2,7 +2,7 @@
 set -euo pipefail
 [[ $GITHUB_ACTIONS == true && $PWD == "$GITHUB_WORKSPACE" && $RUNNER_ENVIRONMENT == github-hosted ]]
 [[ $ARCH == amd64 || $ARCH == arm64 ]]
-[[ $VERSION =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,70}$ ]]
+[[ $VERSION =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,70}$ && $VERSION != latest && $VERSION != static-* ]]
 [[ $GITHUB_SHA == "$(git rev-parse HEAD)" ]]
 export IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
 export BUILDX_NO_DEFAULT_ATTESTATIONS=1
@@ -19,23 +19,22 @@ node .github/release/config.mjs "$native" "$docker" "$stat"
 labels=(--label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
   --label "org.opencontainers.image.revision=$GITHUB_SHA" --label "org.opencontainers.image.version=$VERSION")
 refs=()
-for part in static web template api; do
-  ref="$IMAGE:$part-$VERSION"
+for part in static cms; do
+  ref="$IMAGE:$VERSION"
+  if [[ $part == static ]]; then ref="$IMAGE:static-$VERSION"; fi
   refs+=("$ref")
-  target="$part"
-  if [[ $part == web ]]; then target=cms; fi
-  if [[ $part == api ]]; then
-    docker build "${labels[@]}" -t "$ref" services/cms
-  else
-    docker build "${labels[@]}" --target "$target" -t "$ref" .
-  fi
+  docker build "${labels[@]}" --target "$part" -t "$ref" .
   [[ $(docker image inspect "$ref" --format '{{.Os}}/{{.Architecture}}') == "linux/$ARCH" ]]
   container=$(docker create "$ref")
   case "$part" in
-    api) docker cp "$container:/usr/local/bin/quillstack-cms" "$native/bin/quillstack-cms" ;;
-    template) docker cp "$container:/opt/template.zip" "$native/template.zip" ;;
+    cms)
+      docker cp "$container:/usr/local/bin/quillstack-cms" "$native/bin/quillstack-cms"
+      docker cp "$container:/opt/quillstack/template.zip" "$native/template.zip"
+      docker cp "$container:/opt/quillstack/web/." "$native/web"
+      docker cp "$container:/opt/quillstack/fonts" "$native/fonts"
+      test -s "$native/fonts/wqy-microhei.ttc" && test -s "$native/fonts/COPYRIGHT"
+      ;;
     static) docker cp "$container:/usr/share/nginx/html/." "$stat/html" ;;
-    web) docker cp "$container:/usr/share/nginx/html/." "$native/web" ;;
   esac
   docker rm -v "$container" >/dev/null
 done
@@ -73,11 +72,10 @@ tar -C "$tmp/unpack" -xzf "$native/frontend-source.tar.gz"
   cd "$tmp/unpack/frontend"
   npm ci --no-audit --no-fund
   npm run build:cms
-  for file in index.html admin/index.html assets/reader.js assets/admin.js assets/site.css runtime-config.json; do
-    cmp "dist/cms/$file" "$native/web/$file"
-  done
+  # Compare all bundled files, including split JS chunks and both stylesheets.
+  diff -qr dist/cms "$native/web"
 )
-# Drop the four runner-only tags before loading the actual distribution archive.
+# Drop the runner-only tags before loading the actual distribution archive.
 docker image rm "${refs[@]}" >/dev/null
 docker image load -i "$docker/images.tar"
 node .github/release/smoke.mjs "$native" "$docker" "$stat"

@@ -8,7 +8,8 @@ import { Newsletter } from './newsletter';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Eye, Heart, Link2, MessageSquare, Reply } from 'lucide-react';
 import { Client, errorText, RequestError } from '../api';
-import { AccountForm, useIdentity } from './account';
+import { AccountForm } from './account';
+import { useIdentity } from './identity';
 import { useChallenge } from './challenge';
 import type { AuthResult, Identity, Kind } from './rules';
 import './reader.css';
@@ -164,7 +165,7 @@ export function Thread({ kind, id }: Target) {
   // A new identity must not inherit another reader's draft, reply or like state.
   // Count the page visit only once across sign-in and sign-out.
   const visited = useRef('');
-  const scope = JSON.stringify([api.config.apiBaseUrl, kind, id, identity?.user?.id]);
+  const scope = JSON.stringify([api.config.siteUrl, kind, id, identity?.user?.id]);
   return <DiscussionPanel key={scope} kind={kind} id={id} visited={visited}/>;
 }
 
@@ -172,7 +173,7 @@ function DiscussionPanel({ kind, id, visited }: Target & { visited: React.Mutabl
   const { api, identity, notice, error:connectionError, reload: reloadIdentity } = useContext(Context)!;
   const t = useReaderCopy();
   const { english } = useReaderLanguage();
-  const [visitorId] = useState(() => browserId(api.config.apiBaseUrl));
+  const [visitorId] = useState(() => browserId(api.config.siteUrl));
   const [page, setPage] = useState(1);
   const [revision, reload] = useState(0);
   const [thread, set] = useState<Discussion>();
@@ -207,7 +208,7 @@ function DiscussionPanel({ kind, id, visited }: Target & { visited: React.Mutabl
       }
       set(data);
       setLoading(false);
-      const key = api.config.apiBaseUrl + '/' + target.kind + '/' + target.id;
+      const key = api.config.siteUrl + '/' + target.kind + '/' + target.id;
       if (data.statsEnabled && visited.current !== key) {
         visited.current = key;
         api.community<{ views: number }>('view', target).then(({ views }) => {

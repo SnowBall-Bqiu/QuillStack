@@ -69,7 +69,7 @@ test('Cap 在验证实例与 CDN 间切换仅影响组件资源来源', () => {
 });
 
 test('管理与互动请求携带当前用户身份，公开页面仍匿名请求', async t => {
-  const client = new Client({ siteUrl: 'https://blog.example', apiBaseUrl: 'https://api.example' }, 'fixture');
+  const client = new Client({ siteUrl: 'https://blog.example' }, 'fixture');
   const requests: Request[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
     requests.push(new Request(url, options));
@@ -80,13 +80,13 @@ test('管理与互动请求携带当前用户身份，公开页面仍匿名请�
   await client.community('view', { kind: 'article', id: 'post-id' });
   assert.deepEqual(requests.map(req => req.headers.get('Authorization')), [null, 'Bearer fixture', 'Bearer fixture']);
   assert.equal(requests[2].method, 'POST');
-  assert.equal(requests[2].url, 'https://api.example/api/community/view');
+  assert.equal(requests[2].url, 'https://blog.example/api/community/view');
   assert.deepEqual(await requests[2].json(), { kind: 'article', id: 'post-id' });
   assert.ok(requests.every(req => req.cache === 'no-store' && req.redirect === 'error'));
 });
 
 test('审核或验证失败时保留 API 状态和提示，交给调用方显示', async t => {
-  const client = new Client({ siteUrl: 'https://blog.example', apiBaseUrl: 'https://api.example' });
+  const client = new Client({ siteUrl: 'https://blog.example' });
   t.mock.method(globalThis, 'fetch', async () => Response.json({ error: '请重新验证' }, { status: 403 }));
   await assert.rejects(client.community('comment', {}), (e: unknown) =>
     e instanceof RequestError && e.status === 403 && e.message === '请重新验证');

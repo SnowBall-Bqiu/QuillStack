@@ -10,7 +10,7 @@ if (!icon.hasAttribute('href') || icon.getAttribute('href') === '/favicon.ico') 
 if (!icon.isConnected) document.head.append(icon);
 
 if (/^\/admin(?:\/|$)/.test(location.pathname)) {
-  import('@cms/admin/index.tsx');
+  import('@cms/admin-entry.ts');
 } else {
-  import('@cms/reader.tsx');
+  import('@cms/reader-entry.ts');
 }

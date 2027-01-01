@@ -22,7 +22,6 @@ export function deployment({site, mysql, seed, port}) {
     '# QuillStack 个人部署配置，勿提交到版本库或发给他人。',
     'CMS_SITE_URL='+address.origin,
     'CMS_PORT=127.0.0.1:'+Number(port),
-    'CMS_ALLOWED_ORIGINS='+address.origin,
     'CMS_ADMIN_TOKEN='+randomBytes(32).toString('hex'),
     'CMS_SEED_CONTENT='+Boolean(seed),
     "DATABASE_URL='"+(mysql??'sqlite:///data/cms.db?mode=rwc')+"'",
@@ -45,7 +44,7 @@ async function setup() {
     await writeFile('.env',file,{mode:0o600,flag:'wx'});
     console.log('已创建本地 .env，端口仅绑定回环地址。');
     console.log('运行 docker compose --profile cms up -d --build 后打开 '+new URL(site).origin+'/admin/ 。');
-    console.log('从 .env 取出 CMS_ADMIN_TOKEN 创建站主。安装后如不使用运维令牌，请移除该值并重新创建 API 容器。');
+    console.log('从 .env 取出 CMS_ADMIN_TOKEN 创建站主。安装后如不使用运维令牌，请移除该值并重新创建 CMS 容器。');
   } finally {cli.close();}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {

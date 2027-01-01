@@ -4,7 +4,7 @@ import { Client, RequestError } from '../api';
 import { ownerSettings } from './installation';
 
 test('确认空站才进入初始化，已安装站点或代理缺路由时保留重试入口', async t => {
-  const api = new Client({ siteUrl: 'https://blog.example', apiBaseUrl: 'https://api.example/gateway' }, 'owner');
+  const api = new Client({ siteUrl: 'https://blog.example' }, 'owner');
   const signal = new AbortController().signal;
   let settings: Response;
   let installation: Response;

@@ -62,7 +62,7 @@ export async function withApi({ storage, port, site, token, database, seed }, fn
     CMS_BIND: '127.0.0.1:' + port,
     CMS_ADMIN_TOKEN: token,
     CMS_SITE_URL: site,
-    CMS_ALLOWED_ORIGINS: site,
+    CMS_WEB_DIR: resolve('dist/cms'),
     CMS_SEED_CONTENT: String(seed),
     CMS_MEDIA_DIR: join(storage, 'media'),
     CMS_CONTENT_DIR: resolve('content'),

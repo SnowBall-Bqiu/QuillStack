@@ -20,7 +20,7 @@ test('reader errors match the API messages and leave unfamiliar text unchanged',
 });
 
 test('subscription confirmation waits for status, cancellation links work without a session', t => {
-  const api = new Client({ apiBaseUrl: 'https://api.example', siteUrl: 'https://blog.example' });
+  const api = new Client({ siteUrl: 'https://blog.example' });
   const location = { hash: '#confirm=example' };
   for (const [name, value] of Object.entries({ React, location })) {
     const prior = Object.getOwnPropertyDescriptor(globalThis, name);

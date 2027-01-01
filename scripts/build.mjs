@@ -30,7 +30,7 @@ async function buildCMS(destination) {
   const root = relative(process.cwd(), destination).split(sep).join('/');
   await mkdir(root + '/admin', { recursive: true });
   const result = await build({
-    entryPoints: { reader: 'cms-web/reader.tsx', admin: 'cms-web/admin/index.tsx' },
+    entryPoints: { reader: 'cms-web/reader-entry.ts', admin: 'cms-web/admin-entry.ts' },
     bundle: true, splitting: true, outdir: root + '/assets', chunkNames: '[name]-[hash]',
     jsx: 'automatic', format: 'esm', platform: 'browser', target: 'es2020',
     minify: true, metafile: true, logLevel: 'info',
@@ -43,21 +43,19 @@ async function buildCMS(destination) {
   const sheet = await postcss([tailwind('cms-web/tailwind.config.ts')]).process(await readFile(from, 'utf8'), { from });
   await writeFile(root + '/assets/site.css', sheet.css);
   await copyFile('src/app/site-icon.ico', root + '/favicon.ico');
-  await copyFile('cms-web/runtime-config.json', root + '/runtime-config.json');
-  for (const page of ['reader', 'admin']) {
-    const admin = page === 'admin';
-    const body = `<!doctype html>
+  // Public HTML (including link previews) is rendered by the Rust server.
+  // Never ship a generic index.html that could shadow those routes.
+  const body = `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-${admin ? '<meta name="robots" content="noindex,nofollow">' : ''}
-<title>${admin ? '站点管理 · QuillStack' : 'QuillStack'}</title>
+<meta name="robots" content="noindex,nofollow">
+<title>站点管理 · QuillStack</title>
 <link rel="stylesheet" href="/assets/site.css">
-${result.metafile.outputs[root + '/assets/' + page + '.css'] ? '<link rel="stylesheet" href="/assets/' + page + '.css">' : ''}
+<link rel="stylesheet" href="/assets/admin.css">
 </head>
 <body><div id="app" role="presentation"></div><noscript>请启用 JavaScript 访问此站点。</noscript>
-<script type="module" src="/assets/${page}.js"></script></body></html>`;
-    await writeFile(root + (admin ? '/admin/index.html' : '/index.html'), body);
-  }
+<script type="module" src="/assets/admin.js"></script></body></html>`;
+  await writeFile(root + '/admin/index.html', body);
 }

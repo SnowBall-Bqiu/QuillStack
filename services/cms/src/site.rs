@@ -474,10 +474,14 @@ fn validate_discovery(settings: &Value) -> Result<()> {
         return Err(Error::bad("sitemap.priority 必须为 0 至 1 的数值"));
     }
     let seo = &settings["seo"];
-    if let Some(limit) = seo.get("ogImageGenerationLimit")
-        && !limit.as_f64().is_some_and(|v| v >= 0.0 && v.fract() == 0.0)
-    {
-        return Err(Error::bad("seo.ogImageGenerationLimit 必须为非负整数"));
+    for key in ["ogImageGenerationLimit", "ogImageCacheLimit"] {
+        if let Some(limit) = seo.get(key)
+            && !limit
+                .as_f64()
+                .is_some_and(|v| (0.0..=9_007_199_254_740_991.0).contains(&v) && v.fract() == 0.0)
+        {
+            return Err(Error::bad(format!("seo.{key} 必须为非负安全整数")));
+        }
     }
     if let Some(keywords) = seo.get("keywords")
         && !keywords

@@ -8,7 +8,6 @@ import { client, fixtureSettings, note, npm, withApi, withServer, work } from '.
 import { engines, runCheck, serve } from './browsers.mjs';
 
 const stats = 'http://127.0.0.1:3300';
-const api = 'http://127.0.0.1:8787';
 const cms = 'http://127.0.0.1:9100';
 const isr = 'http://127.0.0.1:9003';
 const container = process.env.PG_CONTAINER;
@@ -66,7 +65,7 @@ async function track(browser, origin, tag) {
     await ctx.route('**/*', async (route) => {
       const request = route.request();
       const url = new URL(request.url());
-      if (![origin, api, stats].includes(url.origin)) return route.abort();
+      if (![origin, stats].includes(url.origin)) return route.abort();
       if (url.origin === stats) {
         if (url.pathname === '/script.js' && request.method() === 'GET') loads++;
         if (request.method() === 'POST') {
@@ -127,38 +126,36 @@ async function track(browser, origin, tag) {
 
 async function exercise() {
   await serve(9002, {}, async (home) => {
-    await serve(9100, { cms: true, api }, async (panel) => {
-      for (const [target, url] of [
+    for (const [target, url] of [
+      ['static', home],
+      ['cms', cms],
+      ['isr', isr],
+    ]) {
+      const args = ['--target', target, '--url', url];
+      if (target === 'cms') args.push('--site', cms);
+      const message = await verifyDeployment(args);
+      assert.match(message, /Umami/);
+      await note(message);
+    }
+    await engines(async (browser, engine) => {
+      await runCheck(browser, 'community', cms);
+      for (const [tag, origin] of [
         ['static', home],
-        ['cms', panel],
+        ['cms', cms],
         ['isr', isr],
       ]) {
-        const args = ['--target', target, '--url', url];
-        if (target === 'cms') args.push('--api', api, '--site', cms);
-        const message = await verifyDeployment(args);
-        assert.match(message, /Umami/);
-        await note(message);
+        console.log(engine, tag);
+        await track(browser, origin, tag);
       }
-      await engines(async (browser, engine) => {
-        await runCheck(browser, 'community', panel);
-        for (const [tag, origin] of [
-          ['static', home],
-          ['cms', panel],
-          ['isr', isr],
-        ]) {
-          console.log(engine, tag);
-          await track(browser, origin, tag);
-        }
-      });
     });
   });
 }
 
 await configure('cms');
 await withApi(
-  { storage: work, port: 8787, site: cms, token: randomUUID(), seed: true },
+  { storage: work, port: 9100, site: cms, token: randomUUID(), seed: true },
   async () => {
-    assert.equal((await client(api)('/api/public/settings')).readerServices.umamiTag, 'cms');
+    assert.equal((await client(cms)('/api/public/settings')).readerServices.umamiTag, 'cms');
     await configure('isr');
     npm('build:isr');
     await withServer(

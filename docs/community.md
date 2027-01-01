@@ -25,7 +25,7 @@
     $OutputEncoding = [Text.UTF8Encoding]::new($false)
     $first = Read-Host '站主新密码' -MaskInput
     $second = Read-Host '再次输入新密码' -MaskInput
-    @($first, $second) | docker compose --profile cms exec -T api quillstack-cms reset-owner-password
+    @($first, $second) | docker compose --profile cms exec -T cms quillstack-cms reset-owner-password
 }
 ```
 
@@ -38,7 +38,7 @@
   printf '\n'
   IFS= read -rs -p '再次输入新密码 ' second || exit 1
   printf '\n'
-  printf '%s\n%s\n' "$first" "$second" | docker compose --profile cms exec -T api quillstack-cms reset-owner-password
+  printf '%s\n%s\n' "$first" "$second" | docker compose --profile cms exec -T cms quillstack-cms reset-owner-password
 )
 ```
 
@@ -130,7 +130,7 @@ JSON 字段使用 camelCase。登录后在 `Authorization` 中携带 `Bearer <to
 | 宝塔发件 API | 使用[宝塔邮局管理器](https://www.bt.cn/bbs/thread-32749-1-1.html)里的发件邮箱及其邮箱密码。可填完整的 HTTPS 发件地址，或填写带协议和端口的面板根地址，系统会补上 `/mail_sys/send_mail_http.json`。开发机可用回环 HTTP。使用表单提交纯文本邮件，HTTP 成功且响应 JSON 的 `status` 为 true 或 1 表示邮局已接受邮件。 |
 | 服务端环境变量 | 兼容原来的 `CMS_MAIL_ENDPOINT`、`CMS_MAIL_TOKEN`、`CMS_MAIL_FROM`。端点接收 HTTPS POST，开发机可使用回环 HTTP。请求用 Bearer 认证，携带 Idempotency-Key，JSON 包含 from、to（数组）、subject 和 text。端点应按键去重，成功返回 2xx。 |
 
-后台只保存一套发件配置。保存后，新的订阅确认邮件和文章通知立即使用该配置，无需重启 API。更换方式并保存会清除旧的后台配置，部署环境变量保持不变。修改环境变量需要重建 API 容器。若需停用发件，先暂停订阅，再选择「不配置发件服务」或清除对应的环境变量。
+后台只保存一套发件配置。保存后，新的订阅确认邮件和文章通知立即使用该配置，无需重启 API。更换方式并保存会清除旧的后台配置，部署环境变量保持不变。修改环境变量需要重建 CMS 容器。若需停用发件，先暂停订阅，再选择「不配置发件服务」或清除对应的环境变量。
 
 后台保存的凭据存放在 CMS 数据库中，读取设置时只返回是否已配置，静态包不含凭据。请限制数据库和副本的访问权限。凭据留空只会沿用同一发件邮箱和同一服务的已保存密码，更换地址、端口、加密方式或登录用户后需重新填写。
 

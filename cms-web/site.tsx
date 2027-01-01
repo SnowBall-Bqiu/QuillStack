@@ -1,20 +1,16 @@
-import { type ReactNode } from 'react';
-import ReaderLoading from '@/components/site/ReaderLoading';
+import type { ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ThemeProvider } from 'next-themes';
 import DOMPurify from 'dompurify';
 import { Client, errorText, runtime } from './api';
 
-export function boot(render: (api: Client) => ReactNode, admin = false) {
+export function boot(App: ComponentType<{ api: Client }>, admin = false) {
   const root = createRoot(document.getElementById('app')!);
-  if (!document.getElementById('reader-fallback')) {
-    root.render(admin ? <div className="p-8" role="status">正在载入站点…</div> : <ReaderLoading/>);
-  }
-  runtime().then(config => root.render(
+  root.render(
     <ThemeProvider attribute="class" defaultTheme={admin?'dark':'system'} storageKey={admin?'qs-admin-theme':'theme'} enableSystem disableTransitionOnChange={!admin}>
-      {render(new Client(config))}
+      <App api={new Client(runtime())}/>
     </ThemeProvider>
-  )).catch(error => root.render(<Failure error={error} />));
+  );
 }
 
 export function Failure({ error }: { error: unknown }) {

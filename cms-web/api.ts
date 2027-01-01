@@ -21,38 +21,22 @@ export type Post = ReaderArticle & {
   revision?: { changes: Partial<Post>; savedAt: string; outdated: boolean } | null;
 };
 export type Results = { items: Post[]; total: number; page: number; pageSize: number; relatedTags?: string[] };
-export type Runtime = { siteUrl: string; apiBaseUrl: string };
+export type Runtime = { siteUrl: string };
 export class RequestError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
 }
 export class InvalidApiResponse extends Error {}
 
-function base(value: unknown, field: keyof Runtime) {
-  const raw = typeof value === 'string' ? value.trim() : '';
-  const invalid = new Error('请检查 runtime-config.json 中的 ' + field + '，应填写 HTTP(S) 地址或站内路径。');
-  // An empty query or fragment still absorbs every path appended to href.
-  if (!raw || /[?#\\\s\x00-\x1f\x7f]/.test(raw) || /^https?:(?!\/\/[^/])|^\/\/\//i.test(raw)) throw invalid;
-  let url: URL;
-  try { url = new URL(raw, location.origin); } catch { throw invalid; }
-  if (!/^https?:$/.test(url.protocol) || url.username || url.password) throw invalid;
-  return url.href.replace(/\/+$/, '');
-}
-
-export async function runtime(): Promise<Runtime> {
-  const result = await fetch('/runtime-config.json', { cache: 'no-store' });
-  if (!result.ok) throw new Error('缺少 runtime-config.json。请检查前端部署目录。');
-  const value = await result.json().catch(() => null);
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error('runtime-config.json 内容无效。请检查 JSON 格式和前端部署目录。');
-  }
-  return { siteUrl: base(value.siteUrl, 'siteUrl'), apiBaseUrl: base(value.apiBaseUrl, 'apiBaseUrl') };
+// The browser always talks to the server which delivered this page.
+export function runtime(): Runtime {
+  return { siteUrl: location.origin };
 }
 
 async function apiData<T>(response: Response): Promise<T> {
   try { return await response.json(); }
   catch (error) {
     if (error instanceof SyntaxError) {
-      throw new InvalidApiResponse('API 未返回有效的 JSON。请检查 runtime-config.json 中的 apiBaseUrl 和 API 转发规则。');
+      throw new InvalidApiResponse('API 未返回有效的 JSON。请检查站点是否完整代理到同一个 CMS 服务。');
     }
     throw error;
   }
@@ -60,7 +44,7 @@ async function apiData<T>(response: Response): Promise<T> {
 
 export class Client {
   constructor(readonly config: Runtime, private readonly token = '') {}
-  url = (path: string) => this.config.apiBaseUrl + path;
+  url = (path: string) => this.config.siteUrl + path;
   media = (url?: string) => {
     const local = url?.startsWith('../') ? url.slice(2) : url;
     return local?.startsWith('/') && !local.startsWith('//') ? this.url(local) : url;
@@ -100,6 +84,6 @@ export class Client {
 }
 
 export function errorText(error: unknown) {
-  return error instanceof TypeError ? '暂时无法连接服务，请检查 API 地址和网络后重试。'
+  return error instanceof TypeError ? '暂时无法连接站点，请检查网络和 CMS 服务后重试。'
     : error instanceof Error ? error.message : '操作未完成，请重试。';
 }

@@ -93,7 +93,7 @@ Test-Json -LiteralPath docs/plugins/fixtures/post-published.json -SchemaFile doc
 | `GET /api/public/plugins/page?path=/reading-guide` | 按路径返回单个独立页面的声明与正文。 |
 | `GET /api/public/plugins/{id}/asset/{key}` | `key` 是已登记的挂件 ID，只能取得对应图片。 |
 | `GET /api/public/plugins/{id}/frame` | 已登记的公开 iframe 入口。 |
-| `GET /share/plugins/{id}/{key}` | 公开插件页面的精简 HTML，包含标题、摘要、canonical 和公开站点跳转。 |
+| `GET /share/plugins/{id}/{key}` | 兼容旧的分享链接。公开插件页面可直接复制浏览器地址，首份 HTML 中已包含标题、摘要、规范地址及分享图。 |
 
 配置示例为 `{"action":"config","editVersion":"<当前版本>","config":{"corner":"bottom-right"}}`。每次提交全量配置，省略字段使用默认值。优先级示例为 `{"action":"priority","editVersion":"<当前版本>","priority":20}`，允许 -999 至 999。两项操作均须使用插件列表中该插件的最新 `editVersion`。版本缺失或已过期时返回 HTTP 412，核对当前配置后再提交。
 

@@ -1,4 +1,4 @@
-use super::{Identity, api_root, document_head, escape, resolve_meta, root, segment};
+use super::{Identity, document_head, escape, resolve_meta, root, segment};
 use crate::{
     app::{App, Error, Result},
     db, pages,
@@ -13,8 +13,8 @@ use chrono::Utc;
 use pulldown_cmark::{CowStr, Event, Options, Parser, Tag, html};
 use serde_json::{Value, json};
 
-fn markdown(source: &str, site: &str, api: &str) -> String {
-    fn destination<'a>(url: CowStr<'a>, site: &url::Url, api: &str, image: bool) -> CowStr<'a> {
+fn markdown(source: &str, site: &str) -> String {
+    fn destination<'a>(url: CowStr<'a>, site: &url::Url, image: bool) -> CowStr<'a> {
         match site.join(&url) {
             Ok(parsed) if matches!(parsed.scheme(), "https" | "http") => {
                 if (image || url.starts_with("/uploads/") || url.starts_with("/files/"))
@@ -22,7 +22,7 @@ fn markdown(source: &str, site: &str, api: &str) -> String {
                     && !url.starts_with("//")
                     && !url.contains('\\')
                 {
-                    return format!("{api}{url}").into();
+                    return parsed.to_string().into();
                 }
                 url
             }
@@ -44,7 +44,7 @@ fn markdown(source: &str, site: &str, api: &str) -> String {
             id,
         }) => Some(Event::Start(Tag::Link {
             link_type,
-            dest_url: destination(dest_url, &base, api, false),
+            dest_url: destination(dest_url, &base, false),
             title,
             id,
         })),
@@ -55,7 +55,7 @@ fn markdown(source: &str, site: &str, api: &str) -> String {
             id,
         }) => Some(Event::Start(Tag::Image {
             link_type,
-            dest_url: destination(dest_url, &base, api, true),
+            dest_url: destination(dest_url, &base, true),
             title,
             id,
         })),
@@ -74,7 +74,7 @@ fn favicon(settings: &serde_json::Value) -> Result<String> {
         return Ok("/favicon.ico".to_string());
     }
     if url.starts_with('/') {
-        return Ok(format!("{}{url}", api_root(&root(settings)?)?));
+        return Ok(format!("{}{url}", root(settings)?));
     }
     Ok(url.to_string())
 }
@@ -172,7 +172,7 @@ async fn listing(
             if let Some(bytes) = db::file(conn, ABOUT).await? {
                 let src = std::str::from_utf8(&bytes).map_err(|_| Error::bad("关于页编码错误"))?;
                 let site = root(settings)?;
-                links = markdown(src, &site, &api_root(&site)?);
+                links = markdown(src, &site);
             }
         }
         "archives" => {
@@ -409,7 +409,7 @@ async fn document(app: &App, path: &str, uri: &Uri) -> Result<String> {
 <article lang="{lang}"><h1 class="my-6 text-3xl font-bold">{}</h1><div class="reader-prose">{}</div></article></main>"#,
         escape(identity.title),
         escape(field(&meta, "title")),
-        markdown(body, &site, &api_root(&site)?),
+        markdown(body, &site),
     );
     Ok(shell(lang, &head, &article, &favicon(&settings)?))
 }
