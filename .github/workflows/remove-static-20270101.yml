@@ -1,0 +1,64 @@
+name: Remove the superseded QuillStack static image
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: quillstack-retire-static-20270101
+  cancel-in-progress: false
+jobs:
+  remove:
+    if: github.repository == 'SnowBall-Bqiu/QuillStack' && github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Remove only the old static index and its two exclusive manifests
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          const api = (...args) => execFileSync('gh', ['api', ...args], {encoding:'utf8'});
+          const get = path => JSON.parse(api(path));
+          const base = 'users/SnowBall-Bqiu/packages/container/quillstack';
+          const pkg = get(base);
+          assert.equal(pkg.repository?.full_name, 'SnowBall-Bqiu/QuillStack');
+          assert.equal(pkg.name, 'quillstack');
+          assert.equal(pkg.visibility, 'public');
+          assert.equal(get('repos/SnowBall-Bqiu/QuillStack/releases/tags/v2027.01.01').id,505651955);
+          const keep = [
+            [1883695225,'12f283df943267e3eae730c297a36970d8f5d5566d16c85c0693bdb45de5a357',['latest','v2027.01.01']],
+            [1883695208,'067bbea856bcbbbe20b7aaf77a0f3e58d620bb1e99cef38ea6d7da8e288e2cdf',[]],
+            [1883694288,'0902cc7f12fb494d75cf20a847f60402185fd29f56ad7a84969872ab8aa12272',[]]
+          ];
+          const remove = [
+            [1883693254,'9f483b8e38021d45dd71d06c2950da3ea4fe722ceaec363f76014f810607bb5c',['static-v2027.01.01']],
+            [1883693229,'08a1df6da0c7dfe8f3212722079ea49638f5e1f3c44742e317a5cb5de1c7828e',[]],
+            [1883692234,'9125043e0580c0544635a024d4ab87a668a69240cb412afd509a3b1f0d2b5252',[]]
+          ];
+          const check = (v, [id,hash,tags]) => {
+            assert.equal(v.id,id);
+            assert.equal(v.name,'sha256:'+hash);
+            assert.deepEqual([...v.metadata.container.tags].sort(),tags);
+          };
+          function inventory() {
+            const all = get(base+'/versions?per_page=100');
+            for (const v of all) check(v,[...keep,...remove].find(a=>a[0]===v.id));
+            for (const item of keep) check(all.find(v=>v.id===item[0]),item);
+            return all;
+          }
+          for(const item of remove) {
+            if(!inventory().some(v=>v.id===item[0]))continue;
+            const url = base+'/versions/'+item[0];
+            check(get(url),item);
+            api('--method','DELETE',url);
+            console.log('Removed static manifest',item[0],item[1]);
+          }
+          const remaining=inventory();
+          assert.equal(remaining.length,3);
+          for (const v of remaining)console.log('Kept',v.name,v.metadata.container.tags);
+          JS
