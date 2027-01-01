@@ -72,6 +72,39 @@ test('Compose keeps CMS state across a restart and permits installation on an em
   assert.match(build, /cargo clean --release --locked -p quillstack-cms\s*\\\s*&& cargo build --release --locked/);
 });
 
+test('发布版 Compose 保留中文注释，使用版本镜像并从空站开始', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'qs-release-compose-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const [native, docker, site] = await Promise.all(
+    ['native', 'docker', 'static'].map((name) => mkdtemp(join(dir, name))),
+  );
+  const image = 'ghcr.io/example/quillstack';
+  const result = spawnSync(process.execPath, ['.github/release/config.mjs', native, docker, site], {
+    cwd: new URL('../', import.meta.url),
+    env: { ...process.env, IMAGE: image, VERSION: 'v1' },
+    encoding: 'utf8',
+    windowsHide: true,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+
+  const text = await readFile(join(docker, 'compose.yaml'), 'utf8');
+  assert.match(text, /CMS_ADMIN_TOKEN: .*#.*\p{Script=Han}/u);
+  assert.match(text, /cms-data:\/data .*#.*\p{Script=Han}/u);
+  assert.doesNotMatch(text, /npm run setup:cms|--build|\.\/(?:content|public):/);
+  const { name, services } = parse(text);
+  assert.equal(name, 'quillstack-release');
+  for (const [component, service] of Object.entries(services)) {
+    assert.equal(service.image, `${image}:${component}-v1`);
+    assert.ok(!service.build);
+  }
+  assert.deepEqual(services.static.ports, ['${STATIC_PORT:-127.0.0.1:9002}:80']);
+  assert.deepEqual(services.web.ports, ['${CMS_PORT:-127.0.0.1:9100}:80']);
+  assert.deepEqual(services.api.volumes, ['cms-data:/data', 'templates:/templates:ro']);
+  assert.equal(services.api.environment.CMS_SEED_CONTENT, 'false');
+  assert.equal(services.api.environment.CMS_CONTENT_DIR, undefined);
+});
+
 test('fixed CMS entry files cannot validate stale cache entries after a release', async () => {
   const conf = await source('deploy/cms.conf');
   const entry = [...conf.matchAll(/location ~ (\S+) \{([^{}]+)\}/g)]
