@@ -18,26 +18,16 @@ node .github/release/config.mjs "$native" "$docker" "$stat"
 # Build natively on the target architecture. Extract the exact files the containers run.
 labels=(--label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
   --label "org.opencontainers.image.revision=$GITHUB_SHA" --label "org.opencontainers.image.version=$VERSION")
-refs=()
-for part in static cms; do
-  ref="$IMAGE:$VERSION"
-  if [[ $part == static ]]; then ref="$IMAGE:static-$VERSION"; fi
-  refs+=("$ref")
-  docker build "${labels[@]}" --target "$part" -t "$ref" .
-  [[ $(docker image inspect "$ref" --format '{{.Os}}/{{.Architecture}}') == "linux/$ARCH" ]]
-  container=$(docker create "$ref")
-  case "$part" in
-    cms)
-      docker cp "$container:/usr/local/bin/quillstack-cms" "$native/bin/quillstack-cms"
-      docker cp "$container:/opt/quillstack/template.zip" "$native/template.zip"
-      docker cp "$container:/opt/quillstack/web/." "$native/web"
-      docker cp "$container:/opt/quillstack/fonts" "$native/fonts"
-      test -s "$native/fonts/wqy-microhei.ttc" && test -s "$native/fonts/COPYRIGHT"
-      ;;
-    static) docker cp "$container:/usr/share/nginx/html/." "$stat/html" ;;
-  esac
-  docker rm -v "$container" >/dev/null
-done
+ref="$IMAGE:$VERSION"
+docker build "${labels[@]}" --target cms -t "$ref" .
+[[ $(docker image inspect "$ref" --format '{{.Os}}/{{.Architecture}}') == "linux/$ARCH" ]]
+container=$(docker create "$ref")
+docker cp "$container:/usr/local/bin/quillstack-cms" "$native/bin/quillstack-cms"
+docker cp "$container:/opt/quillstack/template.zip" "$native/template.zip"
+docker cp "$container:/opt/quillstack/web/." "$native/web"
+docker cp "$container:/opt/quillstack/fonts" "$native/fonts"
+docker rm -v "$container" >/dev/null
+test -s "$native/fonts/wqy-microhei.ttc" && test -s "$native/fonts/COPYRIGHT"
 install -m 755 .github/release/start.sh "$native/start.sh"
 chmod 755 "$native/bin/quillstack-cms"
 for folder in "$native" "$docker" "$stat"; do
@@ -50,7 +40,9 @@ git archive --format=tar.gz --prefix=frontend/ -o "$native/frontend-source.tar.g
   LICENSE package.json package-lock.json next.config.ts postcss.config.mjs tailwind.config.ts tsconfig.json \
   src cms-web scripts/build.mjs scripts/cms-output.mjs scripts/stage-release.mjs services/cms/src/document.rs
 cp "$native/frontend-source.tar.gz" "$docker/"
-docker image save -o "$docker/images.tar" "${refs[@]}"
+docker image save -o "$docker/images.tar" "$ref"
+tar -xOf "$docker/images.tar" manifest.json | jq -e --arg ref "$ref" \
+  'length == 1 and .[0].RepoTags == [$ref]' >/dev/null
 archive() {
   local base
   base=$(basename "$1")
@@ -59,8 +51,16 @@ archive() {
 }
 archive "$native"
 archive "$docker"
-archive "$stat"
 if [[ $ARCH == amd64 ]]; then
+  # Static HTML is platform-independent. Build and test it once by local
+  # image ID only. The static site ships exclusively as an HTML archive.
+  docker build --target static --iidfile "$tmp/static-id" .
+  STATIC_TEST_ID=$(cat "$tmp/static-id")
+  export STATIC_TEST_ID
+  container=$(docker create "$STATIC_TEST_ID")
+  docker cp "$container:/usr/share/nginx/html/." "$stat/html"
+  docker rm -v "$container" >/dev/null
+  archive "$stat"
   cp "$docker/compose.yaml" "$out/$prefix-compose.yaml"
   cp plugins/baiqiu/baiqiu.zip "$out/$prefix-baiqiu.zip"
 fi
@@ -75,11 +75,7 @@ tar -C "$tmp/unpack" -xzf "$native/frontend-source.tar.gz"
   # Compare all bundled files, including split JS chunks and both stylesheets.
   diff -qr dist/cms "$native/web"
 )
-# Drop the runner-only tags before loading the actual distribution archive.
-docker image rm "${refs[@]}" >/dev/null
+# Install the exact CMS image from the offline archive.
+docker image rm "$ref" >/dev/null
 docker image load -i "$docker/images.tar"
 node .github/release/smoke.mjs "$native" "$docker" "$stat"
-if [[ $ARCH == arm64 ]]; then
-  # The static HTML archive is platform-independent. Publish it only once.
-  mv "$out/$prefix-static.tar.gz" "$tmp/"
-fi

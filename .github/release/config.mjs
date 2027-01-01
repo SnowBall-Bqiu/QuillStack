@@ -15,21 +15,25 @@ config.commentBefore = [
   ` QuillStack ${VERSION} 预构建镜像，将本文件命名为 compose.yaml`,
   ' CMS 镜像按版本固定，如需跟随最新稳定版，可将版本标签替换为 latest。',
   ' 离线部署   先运行 docker load --input images.tar，再给下面的启动命令加上 --pull never',
-  ' 纯静态站   docker compose --profile static up -d    → http://127.0.0.1:9002',
+  ' 纯静态站   请下载同版本的独立静态站压缩包，直接部署 html/ 目录。',
   ' CMS 首装   在同目录的 .env 中设置 CMS_ADMIN_TOKEN，可用 openssl rand -hex 32 生成随机令牌',
-  ' 启动 CMS   docker compose --profile cms up -d       → http://127.0.0.1:9100/admin/',
+  ' 启动 CMS   docker compose up -d                     → http://127.0.0.1:9100/admin/',
   ' 升级时请沿用原来的 Compose 项目名，以便继续使用原有数据卷。',
 ].join('\n');
 config.contents.items.unshift(config.createPair('name', 'quillstack-release'));
 const services = config.get('services');
-for (const { key, value: service } of services.items) {
-  assert.ok(['static', 'cms'].includes(key.value));
-  service.set('image', IMAGE + ':' + (key.value === 'static' ? 'static-' : '') + VERSION);
-  service.delete('build');
-}
-services.setIn(['static', 'ports', 0], '${STATIC_PORT:-127.0.0.1:9002}:80');
-services.setIn(['cms', 'ports', 0], '${CMS_PORT:-127.0.0.1:9100}:9100');
+services.delete('static');
+assert.deepEqual(services.items.map(({ key }) => key.value), ['cms']);
+// YAML attaches the first service's comment to the services map.
+services.commentBefore = undefined;
+services.items[0].key.spaceBefore = false;
 const cms = services.get('cms');
+cms.set('image', IMAGE + ':' + VERSION);
+cms.delete('build');
+cms.delete('profiles');
+cms.setIn(['ports', 0], '${CMS_PORT:-127.0.0.1:9100}:9100');
+const envKey = cms.items.find(({ key }) => key.value === 'environment').key;
+envKey.commentBefore = envKey.commentBefore?.replace(' --profile cms', '');
 const env = cms.get('environment');
 // A binary release starts with a blank site. Never mount a local checkout as sample data.
 env.set('CMS_SEED_CONTENT', 'false');

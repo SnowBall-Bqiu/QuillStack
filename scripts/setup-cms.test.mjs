@@ -89,12 +89,11 @@ test('发布版 Compose 保留中文注释，使用版本镜像并从空站开�
   assert.doesNotMatch(text, /npm run setup:cms|--build|\.\/(?:content|public):/);
   const { name, services } = parse(text);
   assert.equal(name, 'quillstack-release');
-  assert.deepEqual(Object.keys(services).sort(), ['cms', 'static']);
-  for (const [component, service] of Object.entries(services)) {
-    assert.equal(service.image, component === 'cms' ? `${image}:v1` : `${image}:static-v1`);
-    assert.ok(!service.build);
-  }
-  assert.deepEqual(services.static.ports, ['${STATIC_PORT:-127.0.0.1:9002}:80']);
+  assert.deepEqual(Object.keys(services), ['cms']);
+  assert.equal(services.cms.image, image + ':v1');
+  assert.equal(services.cms.build, undefined);
+  assert.equal(services.cms.profiles, undefined);
+  assert.doesNotMatch(text, /--profile|STATIC_PORT|:static-|纯静态站由 Nginx/);
   assert.deepEqual(services.cms.ports, ['${CMS_PORT:-127.0.0.1:9100}:9100']);
   assert.deepEqual(services.cms.volumes, ['cms-data:/data']);
   assert.equal(services.cms.environment.CMS_SEED_CONTENT, 'false');
@@ -110,11 +109,12 @@ test('Linux 部署包无需额外 Web 服务即可启动，保留同源反向代
   assert.ok(proxy.includes('proxy_pass http://127.0.0.1:9100;'));
   assert.doesNotMatch(proxy, /try_files|api:8787|runtime-config/);
   const pack = await source('.github/release/pack.sh');
-  assert.match(pack, /for part in static cms; do/);
+  assert.ok(pack.includes('docker image save -o "$docker/images.tar" "$ref"'));
+  assert.ok(pack.includes('archive "$stat"'));
   assert.match(pack, /frontend-source\.tar\.gz/);
   assert.match(pack, /diff -qr dist\/cms/);
   assert.ok(pack.includes('ref="$IMAGE:$VERSION"'));
-  assert.ok(pack.includes('ref="$IMAGE:static-$VERSION"'));
+  assert.doesNotMatch(pack, /:static-|static-\$VERSION/);
 });
 
 test('发布工作流只让最新稳定版更新 latest，演练默认不推送镜像', async () => {
@@ -126,5 +126,6 @@ test('发布工作流只让最新稳定版更新 latest，演练默认不推送�
   assert.ok(publish.includes('releases/latest'));
   assert.match(publish, /\.prerelease.*== false/);
   assert.match(publish, /--all --preserve-digests.*\$image@\$digest.*\$image:latest/);
-  assert.doesNotMatch(publish, /static-latest|:cms-/);
+  assert.ok(publish.includes('"docker://$image:$VERSION"'));
+  assert.doesNotMatch(publish, /static-latest|:cms-|static-\$VERSION|:static-/);
 });

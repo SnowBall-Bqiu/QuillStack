@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish the exact two images tested offline on each native runner.
+# Only publish the CMS image tested on both native runners.
 set -euo pipefail
 [[ $GITHUB_ACTIONS == true && $RUNNER_ENVIRONMENT == github-hosted && $PWD == "$GITHUB_WORKSPACE" ]]
 [[ $VERSION =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,70}$ && $VERSION != latest && $VERSION != static-* ]]
@@ -25,14 +25,10 @@ if [[ ${PROMOTE_ONLY:-false} != true ]]; then
     base="quillstack-$VERSION-docker-linux-$arch"
     tar -xOzf "packages/$base.tar.gz" "$base/images.tar" > "$tmp/$arch.tar"
   done
-  for tag in "static-$VERSION" "$VERSION"; do
-    bash .github/release/image-index.sh "$image:$tag" "$GITHUB_SHA" "$tmp/amd64.tar" "$tmp/arm64.tar" "$tmp/$tag"
-  done
-  for tag in "static-$VERSION" "$VERSION"; do
-    skopeo copy --all --preserve-digests --retry-times 3 "oci:$tmp/$tag:release" "docker://$image:$tag"
-    skopeo inspect --raw "docker://$image:$tag" | cmp - "$tmp/$tag/multi.json"
-    echo "- $image:$tag (linux/amd64, linux/arm64)" >> "$GITHUB_STEP_SUMMARY"
-  done
+  bash .github/release/image-index.sh "$image:$VERSION" "$GITHUB_SHA" "$tmp/amd64.tar" "$tmp/arm64.tar" "$tmp/cms"
+  skopeo copy --all --preserve-digests --retry-times 3 "oci:$tmp/cms:release" "docker://$image:$VERSION"
+  skopeo inspect --raw "docker://$image:$VERSION" | cmp - "$tmp/cms/multi.json"
+  echo "- $image:$VERSION (linux/amd64, linux/arm64)" >> "$GITHUB_STEP_SUMMARY"
 elif ! skopeo inspect --raw "docker://$image:$VERSION" > "$tmp/candidate.json" 2>"$tmp/error"; then
   # A new stable release can emit 'released' before 'published' has finished building.
   if grep -qi 'manifest unknown' "$tmp/error"; then

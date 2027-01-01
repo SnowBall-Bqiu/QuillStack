@@ -9,8 +9,8 @@
 | 文件名末尾 | 内容 |
 | --- | --- |
 | `-linux-<架构>.tar.gz` | Linux 原生 CMS。Rust 可执行文件在 Debian 12 环境构建。含前端资源与源码、启动脚本、中文字体、模板和可选的 Nginx 代理配置。 |
-| `-docker-linux-<架构>.tar.gz` | Docker 离线包。包含 `cms` 和 `static` 两个完整镜像、Compose 配置及 CMS 前端源码。 |
-| `-compose.yaml` | 从 GHCR 拉取所选服务的对应版本镜像。无法访问镜像仓库时请使用离线包。 |
+| `-docker-linux-<架构>.tar.gz` | Docker 离线包。包含一个完整的 CMS 镜像、Compose 配置及 CMS 前端源码。 |
+| `-compose.yaml` | 从 GHCR 拉取指定版本的 CMS 镜像。无法访问镜像仓库时请使用离线包。 |
 | `-static.tar.gz` | 仓库示例文章生成的纯静态站和 Nginx 配置。发布自己的内容需替换示例后重新构建。 |
 | `-baiqiu.zip` | 白球官方插件开发示例，可在后台按需安装。默认不启用。 |
 | `SHA256SUMS` | 每个附件的 SHA-256。放在下载目录后运行 `sha256sum --check --ignore-missing SHA256SUMS`。 |
@@ -19,7 +19,7 @@
 
 ### v2027.01.01 已有用户
 
-本次更新保留原 Git 标签。新版 Linux 和 Docker 包使用[提交 `1ea5691`](https://github.com/SnowBall-Bqiu/QuillStack/tree/1ea5691d9b43fc48e8906613efc9bcec753ef4de) 构建，详见[双架构安装测试](https://github.com/SnowBall-Bqiu/QuillStack/actions/runs/53117022813)。如果之前下载过这个版本，请重新下载对应架构的包、[Compose 文件](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-compose.yaml)和 [SHA256SUMS](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/SHA256SUMS)。独立静态站压缩包和白球插件无需重新下载。
+本次更新保留原 Git 标签。新版 Linux 程序和 Docker 包中的 CMS 镜像使用[提交 `1ea5691`](https://github.com/SnowBall-Bqiu/QuillStack/tree/1ea5691d9b43fc48e8906613efc9bcec753ef4de) 构建，详见[双架构安装测试](https://github.com/SnowBall-Bqiu/QuillStack/actions/runs/53117022813)。如果之前下载过这个版本，请重新下载对应架构的包、[Compose 文件](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-compose.yaml)和 [SHA256SUMS](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/SHA256SUMS)。独立静态站压缩包和白球插件无需重新下载。
 
 ## 使用 Docker
 
@@ -29,29 +29,27 @@
 | --- | --- |
 | CMS 固定版本，Compose 和离线包默认使用 | `ghcr.io/snowball-bqiu/quillstack:v2027.01.01` |
 | CMS 最新稳定版 | `ghcr.io/snowball-bqiu/quillstack:latest` |
-| 独立静态站 | `ghcr.io/snowball-bqiu/quillstack:static-v2027.01.01` |
 
-在线部署如需跟随稳定版，可将 `services.cms.image` 改为上表的 `latest` 地址。升级时先备份，再执行 `docker compose --profile cms pull cms` 和 `docker compose --profile cms up -d --wait cms`。离线部署请保留包内固定标签。
+在线部署如需跟随稳定版，可将 `services.cms.image` 改为上表的 `latest` 地址。升级时先备份，再执行 `docker compose pull cms` 和 `docker compose up -d --wait cms`。离线部署请保留包内固定标签。
 
-在新目录解压对应架构的 Docker 包，进入包含 `images.tar` 的目录。以下命令使用 Docker Compose v2。只运行需要的版本。
+在新目录解压对应架构的 Docker 包，进入包含 `images.tar` 的目录。以下命令使用 Docker Compose v2。
 
 ```sh
 docker load --input images.tar
-docker compose --profile static up -d --pull never
 ```
 
-纯静态站监听本机 9002 端口。CMS 首装使用随机令牌，以下命令仅在自己的终端中执行。不要在共享日志里显示令牌。
+CMS 首装使用随机令牌，以下命令仅在自己的终端中执行。不要在共享日志里显示令牌。
 
 ```sh
 export CMS_ADMIN_TOKEN="$(openssl rand -hex 32)"
-docker compose --profile cms up -d --pull never --wait
+docker compose up -d --pull never --wait
 ```
 
 在本地安全终端用 `printf '%s\n' "$CMS_ADMIN_TOKEN"` 读取令牌。打开 [站主后台](http://127.0.0.1:9100/admin/)，创建站主并选择新建站点或导入。之后可以撤掉安装令牌。
 
 ```sh
 unset CMS_ADMIN_TOKEN
-docker compose --profile cms up -d --no-deps --pull never --force-recreate cms
+docker compose up -d --no-deps --pull never --force-recreate cms
 ```
 
 如选择单独的 Compose 文件，把它放在新目录并命名为 `compose.yaml`，省略 `docker load` 和 `--pull never`。其镜像标签按版本固定。默认项目名为 `quillstack-release`，升级现有站点前请确认原项目名和所有卷的实际名称，避免连接空卷。
@@ -65,7 +63,7 @@ docker compose --profile cms up -d --no-deps --pull never --force-recreate cms
 
 ## 使用静态包
 
-将静态包的 `html/` 作为站点根目录发布。附带的 Nginx 配置默认指向 `/opt/quillstack-static/html`，在本机监听 9002 端口。静态站无需启动 Rust API。
+纯静态站单独提供 `-static.tar.gz`。解压后将 `html/` 作为站点根目录发布，无需拉取 QuillStack 镜像。附带的 Nginx 配置默认指向 `/opt/quillstack-static/html`，在本机监听 9002 端口。静态站无需启动 Rust API。
 
 ## 上线和升级
 

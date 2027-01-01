@@ -12,7 +12,7 @@
 
 **QuillStack 仍在完善中。** Linux 二进制包和 Docker 包都内置 CMS 前端和后端。读者页面、管理后台和 API 共用 `9100` 端口，本版起只支持同源一体部署。纯静态版仍可独立使用。[下载发布包](https://github.com/SnowBall-Bqiu/QuillStack/releases) · [安装说明](docs/release-packages.md) · [官方插件开发示例「白球」](plugins/baiqiu/README.md)
 
-[v2027.01.01 的 Compose 文件](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-compose.yaml) 默认使用 `ghcr.io/snowball-bqiu/quillstack:v2027.01.01`。需要跟随最新稳定版时，可将 CMS 镜像改为 `ghcr.io/snowball-bqiu/quillstack:latest`。独立静态站使用 `ghcr.io/snowball-bqiu/quillstack:static-v2027.01.01`。Docker 会自动选择 Linux amd64 或 arm64。
+[v2027.01.01 的 Compose 文件](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-compose.yaml) 默认使用 `ghcr.io/snowball-bqiu/quillstack:v2027.01.01`。需要跟随最新稳定版时，可将 CMS 镜像改为 `ghcr.io/snowball-bqiu/quillstack:latest`。Docker 会自动选择 Linux amd64 或 arm64。纯静态站请下载[独立静态压缩包](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-static.tar.gz)，直接部署其中的 `html/` 目录。
 
 v2027.01.01 的 Linux 和 Docker 包已更新，原 Git 标签保持不变。请使用[本次构建源码](https://github.com/SnowBall-Bqiu/QuillStack/tree/1ea5691d9b43fc48e8906613efc9bcec753ef4de)和[新版 SHA256SUMS](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/SHA256SUMS)。
 

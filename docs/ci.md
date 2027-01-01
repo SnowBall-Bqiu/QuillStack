@@ -34,10 +34,10 @@ Node 输出及 Rust 用例清单保留 7 天。Linux 调试版 API 仅在同次�
 
 ## 发布工作流
 
-[Release packages](../.github/workflows/release.yml) 在 GitHub Release 发布时按标签提交构建。Linux amd64 与 arm64 各自使用原生运行器。从 `cms` 和 `static` 两个镜像中提取对应的可执行文件、前端、字体和模板，重建前端源码，解压产物并检查离线部署、原生服务、首次建站、文章读取、完整工程导出与重启。校验同一提交后，上传[部署附件](release-packages.md)和 SHA256SUMS，并推送对应版本的多架构镜像。
+[Release packages](../.github/workflows/release.yml) 在 GitHub Release 发布时按标签提交构建。Linux amd64 与 arm64 各自使用原生运行器。从 CMS 镜像中提取对应的可执行文件、前端、字体和模板，重建前端源码，解压产物并检查离线部署、原生服务、首次建站、文章读取、完整工程导出与重启。校验同一提交后，上传[部署附件](release-packages.md)和 SHA256SUMS，并推送对应版本的多架构镜像。
 
 正式发布前请确认目标提交的 **Full verification** 全部通过。发布任务只在需要时申请对应的写入权限。已有附件的摘要必须与构建产物一致，否则工作流会停止，避免意外覆盖。
 
-CMS 镜像标签直接使用版本号，例如 `ghcr.io/snowball-bqiu/quillstack:v2027.01.01`。发布流程从已验证的两个离线包生成多架构索引。仅当 GitHub 将该版本标为最新稳定版时，才把同一索引也标为 `latest` 并核对摘要。预发布版和旧版本重建不会覆盖它。预发布转正时复用已经发布的镜像。独立静态站只发布 `static-<版本号>`。
+CMS 镜像标签直接使用版本号，例如 `ghcr.io/snowball-bqiu/quillstack:v2027.01.01`。发布流程从已验证的两个离线包生成多架构索引。仅当 GitHub 将该版本标为最新稳定版时，才把同一索引也标为 `latest` 并核对摘要。预发布版和旧版本重建不会覆盖它。预发布转正时复用已经发布的镜像。纯静态站只发布 `-static.tar.gz` 压缩包。amd64 运行器使用本地临时镜像 ID 验证静态站，静态镜像不打标签，也不写入离线包或 GHCR。
 
 在 Actions 的 **Release packages** 页面选择 **Run workflow**，填入版本号即可演练。默认只生成临时构建产物。若要为已有 Release 重建镜像，在 `main` 上勾选 `publish_images`。该操作会更新 GHCR，保留现有 Release 附件。需要同步更换附件时，请核对构建提交，并按实际保留和替换的文件重新生成 `SHA256SUMS`。

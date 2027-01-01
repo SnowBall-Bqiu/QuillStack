@@ -54,7 +54,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Build the integrated CMS and static images, then install from the archives
+      - name: Build the CMS image and static archive, then test installation
         env:
           ARCH: ${{ matrix.arch }}
         run: bash .github/release/pack.sh

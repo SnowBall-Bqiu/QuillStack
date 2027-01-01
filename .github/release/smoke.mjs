@@ -7,7 +7,7 @@ import { client, note, waitForHttp, withServer, work } from '../ci/core.mjs';
 import { verifyDeployment } from '../../scripts/verify-deployment.mjs';
 
 const [native, offline, stat] = process.argv.slice(2);
-const { ARCH, IMAGE, VERSION, GITHUB_RUN_ID } = process.env;
+const { ARCH, STATIC_TEST_ID, GITHUB_RUN_ID } = process.env;
 const project = 'qs-release-' + GITHUB_RUN_ID + '-' + ARCH;
 assert.match(project, /^qs-release-\d+-(amd64|arm64)$/);
 const token = randomUUID();
@@ -19,25 +19,12 @@ const run = (...args) =>
     env: { ...process.env, CMS_ADMIN_TOKEN: token, CMS_SITE_URL: url },
   });
 const compose = (...args) =>
-  run(
-    'compose',
-    '--project-name',
-    project,
-    '-f',
-    join(offline, 'compose.yaml'),
-    '--profile',
-    'static',
-    '--profile',
-    'cms',
-    ...args,
-  );
+  run('compose', '--project-name', project, '-f', join(offline, 'compose.yaml'), ...args);
 const user = client(url);
 const author = client(url, token);
 
 async function verify(name) {
-  await waitForHttp(home);
   await waitForHttp(url + '/healthz');
-  await note(name + ' ' + (await verifyDeployment(['--target', 'static', '--url', home])));
   assert.equal((await user('/api/public/installation')).initialized, false);
   await user('/api/public/readyz', { status: 503 });
   await author('/api/admin/initialize', {
@@ -81,9 +68,19 @@ try {
   compose('down', '--volumes', '--remove-orphans');
 }
 
-// Only the independent static site uses Nginx. The CMS must serve the real
-// reader, admin UI, generated cards and API directly from the Linux archive.
-try {
+// The Linux package must serve the reader, admin, API and cards on its own.
+const env = { ...process.env, CMS_ADMIN_TOKEN: token, QUILLSTACK_DATA: work };
+const launch = (task) =>
+  withServer(join(native, 'start.sh'), [], { cwd: work, env }, url + '/healthz', task);
+await launch(() => verify('Native ' + ARCH));
+await launch(async () => {
+  assert.ok((await user('/api/public/readyz')).ok);
+  assert.equal((await user('/api/public/archives'))[0].slug, 'release-check');
+  await note('Native ' + ARCH + ' retained the article after restart.');
+});
+
+if (ARCH === 'amd64') {
+  assert.match(STATIC_TEST_ID, /^sha256:[a-f0-9]{64}$/);
   run(
     'run',
     '-d',
@@ -97,17 +94,12 @@ try {
     join(stat, 'nginx.conf') + ':/etc/nginx/conf.d/default.conf:ro',
     '-v',
     join(stat, 'html') + ':/opt/quillstack-static/html:ro',
-    IMAGE + ':static-' + VERSION,
+    STATIC_TEST_ID,
   );
-  const env = { ...process.env, CMS_ADMIN_TOKEN: token, QUILLSTACK_DATA: work };
-  const launch = (task) =>
-    withServer(join(native, 'start.sh'), [], { cwd: work, env }, url + '/healthz', task);
-  await launch(() => verify('Native ' + ARCH));
-  await launch(async () => {
-    assert.ok((await user('/api/public/readyz')).ok);
-    assert.equal((await user('/api/public/archives'))[0].slug, 'release-check');
-    await note('Native ' + ARCH + ' retained the article after restart.');
-  });
-} finally {
-  run('rm', '-f', project + '-static');
+  try {
+    await waitForHttp(home);
+    await note('Static archive ' + (await verifyDeployment(['--target', 'static', '--url', home])));
+  } finally {
+    run('rm', '-f', project + '-static');
+  }
 }
