@@ -14,45 +14,51 @@ Linux 二进制包和 Docker 包都包含一套配对的前端资源、后端程
 
 ## 用 Docker 启动
 
-在仓库根目录执行。静态站默认监听 [9002](http://localhost:9002)，只运行 Nginx。重新发布静态内容时重复构建和启动。
-
-```sh
-docker compose --profile static up -d --build
-```
+在仓库根目录执行。Compose 只启动一个 CMS 容器，默认把 SQLite 数据库和本地媒体放入 Compose 文件旁的 `./data/`。旧安装请先按[数据卷迁移说明](release-runbook.md#从旧数据卷迁移到-data)复制数据。纯静态站可以用 `npm run build` 生成 `out/` 并独立托管。
 
 CMS 首装分为本机选择数据库和浏览器创建站主两步。使用 Node.js 22 的配置向导可直接写入本地 `.env`，不需要安装 npm 依赖。它会生成随机安装令牌，默认绑定本机，检测到已有文件时停止写入。选择 MySQL 时请先创建空数据库并通过当前终端环境提供 `DATABASE_URL`。主机名必须可从 CMS 容器访问，账号和密码中的特殊字符需进行 URL 编码。部署使用 SQLite 时无需额外数据库服务。
 
 ```sh
 npm run setup:cms
-docker compose --profile cms up -d --build
+docker compose up -d --build
 ```
 
-若本机只有 Docker，可自行提供下表的配置。以下 PowerShell 示例只在本机启动一个从现有内容导入的站点。
+若本机只有 Docker，可以直接设置安装令牌和站点地址。以下 PowerShell 示例在本机启动空站。
 
 ```powershell
 $env:CMS_ADMIN_TOKEN = [guid]::NewGuid().ToString('N')
 $env:CMS_PORT = '127.0.0.1:9100'
 $env:CMS_SITE_URL = 'http://localhost:9100'
-docker compose --profile cms up -d --build
+docker compose up -d --build
 ```
 
-打开[站主后台](http://localhost:9100/admin/)。使用本地 `.env` 或当前终端中的 `CMS_ADMIN_TOKEN` 创建唯一站主。安装令牌可直接访问管理接口，不能出现在前端、站点 YAML 或 Git。创建站主后，若无需自动化运维，清空该变量并用 `docker compose --profile cms up -d --force-recreate cms` 重新创建 CMS 容器。之后用站主账号和密码登录。若选择了空站，在管理界面创建站点或导入站点包，再打开[读者前台](http://localhost:9100)。
+打开[站主后台](http://localhost:9100/admin/)。使用本地 `.env` 或当前终端中的 `CMS_ADMIN_TOKEN` 创建唯一站主。安装令牌可直接访问管理接口，不能出现在前端、站点 YAML 或 Git。创建站主后，若无需自动化运维，清空该变量并用 `docker compose up -d --force-recreate cms` 重新创建 CMS 容器。之后用站主账号和密码登录。若选择了空站，在管理界面创建站点或导入站点包，再打开[读者前台](http://localhost:9100)。
 
 忘记站主密码或站主登录的人机验证配置错误时，可在 CMS 容器内执行[本机恢复站主账号](community.md#本机恢复站主账号)中的命令。恢复操作会撤销站主的所有旧登录会话。
 
 | 配置 | 默认行为 | 调整方式 |
 | --- | --- | --- |
-| `STATIC_PORT`、`CMS_PORT` | 9002、9100 | 可使用 `127.0.0.1:9100` 限制本机访问。单独改端口时同步更新站点 URL。 |
+| `CMS_PORT` | 源码版 `9100`，发布版 `127.0.0.1:9100` | 可使用 `127.0.0.1:9100` 限制本机访问。单独改端口时同步更新站点 URL。 |
 | `CMS_SITE_URL` | 留空时读取已保存的 `seo.siteUrl` | 可覆盖线上页面、分享、RSS 和站点地图的根地址。公开部署请填写访客可访问的 HTTPS 地址。导出工程使用后台保存值。 |
-| `CMS_SEED_CONTENT` | `true` | 首次空库导入只读挂载的 `content/` 与 `public/`。选 `false` 时在后台选择创建或导入。已有站点不会随容器启动被覆盖。 |
+| `CMS_SEED_CONTENT` | 源码版默认 `false` | 在向导选择导入时，首次复制仓库内容至空的 `./data/content/` 与 `./data/public/`。只有空库才读取这些文件。发布版可在后台导入站点包。 |
 | `CMS_ALLOWED_ORIGINS` | 留空 | 仅在独立静态站跨域使用 CMS 匿名互动时填写其来源，多个来源用逗号分隔。此项无法开启跨域管理或登录。 |
 | `DATABASE_URL` | SQLite 文件 `/data/cms.db` | MySQL 可填 `mysql://USER:PASSWORD@HOST:3306/DB`。请先创建空库并确保容器可访问。两库间不会自动复制内容。 |
-| `CMS_MEDIA_DIR` | `/data/media` | 本地图片的存储目录，也是从 S3 迁回时的目标。使用其他路径时，请将可写的持久卷挂载到对应容器路径。 |
+| 本地媒体 | `./data/media/` | 容器内为 `/data/media`，也是从 S3 迁回时的目标。 |
 | `CMS_MAIL_ENDPOINT`、`CMS_MAIL_TOKEN`、`CMS_MAIL_FROM` | 留空 | 仅供已有的 HTTP 邮件网关使用。SMTP 和宝塔发件 API 可直接在「系统 → 首选项 → 发件设置」中配置并试发，详见[邮件订阅](community.md#新文章邮件订阅)。 |
 | `CMS_CACHE_ENABLED` | `false` | 初始值。在「系统 → 首选项 → 缓存与存储」中保存后以数据库开关为准。配置 `REDIS_URL` 时优先 Redis，缺失或不可用时使用内存，`CMS_CACHE_MB` 默认 32 MiB。 |
 | `CMS_PLUGIN_SAFE_MODE` | `0` | 设为 `1` 并重建 CMS 容器可暂时停用插件。其余变量及故障处理见[插件规范](plugins.md)。 |
 
-源码版使用仓库根目录的 `docker-compose.yml`。启用 `cms` 后只启动一个 `cms` 容器，数据持久化到 `cms-data` 卷。更新前请备份数据库及媒体，停止时使用 `docker compose --profile cms down`，保留卷。旧版使用 `web`、`api` 和 `template` 的站点请按[升级步骤](release-runbook.md#cms-切换与回退)切换。
+Compose 保留常用设置。若原 `.env` 含 Redis、插件、邮件网关或跨域设置，请在服务的 `environment` 下显式添加需要的变量，例如 `CMS_PLUGIN_SAFE_MODE: "${CMS_PLUGIN_SAFE_MODE:-0}"`。也可以用服务级 `env_file` 引用仅含高级设置的专用配置文件。不要把其他项目的密钥传入容器。
+
+执行 `docker compose down` 会保留 `./data/`。升级时先备份整个目录及配置，保持 Compose 文件与 `data/` 的相对位置。使用外部 MySQL 或 S3 时还要分别备份对应的服务数据。详见[升级步骤](release-runbook.md#cms-切换与回退)。
+
+### SQLite 和媒体目录权限
+
+首次启动会自动创建 `./data/media/`、SQLite 所需的父目录和数据库文件，无需手动执行 `touch`。省略 SQLite 的 `mode` 等同于 `mode=rwc`。显式设置 `mode=rw` 时只打开已有数据库。`mode=ro` 或 `immutable=1` 无法用于需要写入的 CMS。
+
+容器优先使用 `./data` 的非 root 属主运行。Docker 新建的目录通常属于 root，此时使用 UID/GID 10001。启动脚本按需修复默认目录、数据库及其日志文件的权限，保留已有数据，随后以普通用户运行 CMS。自定义容器用户或目录时，请自行确保相应路径可写。
+
+遇到 `Permission denied`、SQLite `code: 14` 或 `code: 8` 时，先停服并备份。检查 `./data` 挂载可读写、`cms.db` 是文件、`media` 是目录，且服务用户能在数据库旁创建临时日志。受 NAS 访问控制或只读文件系统限制时，需要在宿主机给实际运行用户授予目录的读写和进入权限。不要删除原库、递归放宽整个项目的权限或重新安装站点。
 
 ## 直接构建和开发
 
@@ -133,7 +139,7 @@ CMS 在「文章管理」中切换列表与卡片，搜索标题和正文，按�
 
 ## 媒体存储
 
-默认使用本地目录。Docker 把图片和附件保存在 `cms-data` 卷下的 `/data/media`，开发脚本使用 `services/cms/data/media/`。多个 API 实例共用数据库时，也要共用同一个本地媒体目录。
+默认使用本地目录。Docker 把图片和附件保存在宿主机 `./data/media/`，开发脚本使用 `services/cms/data/media/`。多个 API 实例共用数据库时，也要共用同一个本地媒体目录。
 
 媒体库支持点击缩略图或文件名查看详情、按原始尺寸预览图片、复制链接和下载。可按当前文件名或站内路径搜索。新上传的文件默认显示原名，旧文件没有原名记录时显示路径中的文件名。未公开的文件仍需站主权限，复制链接不会公开文件。
 
@@ -199,8 +205,8 @@ CDN 直链的访问控制和缓存由服务商管理。请保持桶私有，并�
 ## 升级和检查
 
 1. 记录站点版本、部署配置与数据库位置。停止所有实例写入，保留同一时点的完整数据库、媒体目录、使用中的对象存储原件和旧镜像。SQLite 请在服务关闭后进行一致性备份。站点迁移包仅供静态发布，无法恢复账号、互动、草稿和插件。
-2. 先在备份副本上演练。停止旧 CMS 实例，使用同一 Compose 项目名、原有数据库和持久卷重新执行相应的启动命令。避免新旧服务混跑。静态项目使用全新输出目录替换旧站，CMS 同步更新配套模板。API 启动时检查表结构，启动被中断可修复连接或权限后重试。
-3. 检查 `docker compose --profile cms ps -a` 和 `docker compose --profile cms logs cms`。`/healthz` 检查进程与初始化状态。`/api/public/readyz` 检查数据库、有效地址、设置、内容清单、索引和已配置模板。就绪返回 200，未就绪返回 503。另行验证文章、附件、分享页与后台。扩展异常时先进入插件恢复模式，再逐个排查。
+2. 先在备份副本上演练。停止旧 CMS 实例，使用原有数据库和同一个 `./data/` 目录重新执行相应的启动命令。避免新旧服务混跑。静态项目使用全新输出目录替换旧站，CMS 同步更新配套模板。API 启动时检查表结构，启动被中断可修复连接或权限后重试。
+3. 检查 `docker compose ps -a` 和 `docker compose logs cms`。`/healthz` 检查进程与初始化状态。`/api/public/readyz` 检查数据库、有效地址、设置、内容清单、索引和已配置模板。就绪返回 200，未就绪返回 503。另行验证文章、附件、分享页与后台。扩展异常时先进入插件恢复模式，再逐个排查。
 4. 单篇编辑会在 `cms_manifest_edits` 单独保存。旧 API 无法合并这些修改。若要保留升级后的修改回退，先停掉其他写入，使用新版以站主身份执行 `POST /api/admin/reindex`，确认成功并备份完整数据库和媒体，再用匹配的旧镜像、模板和配置在副本验证。若重建失败或版本不兼容，请勿用旧程序直接操作新库。恢复升级前的整套备份会丢弃备份之后的变更，请先单独保留当前数据。
 
 旧版标签操作造成的 `tags: null` 在首次升级重建时会自动修复。仅移除文章中值恰为 null 的标签字段，原始清单以 `backup:tags:` 开头的键保存在 `cms_options`。该记录仅用于核对清单，整站恢复仍需独立备份。

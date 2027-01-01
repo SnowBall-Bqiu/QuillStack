@@ -223,9 +223,13 @@ fn storage_error(error: io::Error) -> Error {
 
 impl MediaStore {
     pub async fn open(directory: PathBuf) -> Result<Self> {
-        fs::create_dir_all(&directory)
-            .await
-            .map_err(storage_error)?;
+        fs::create_dir_all(&directory).await.map_err(|error| {
+            eprintln!(
+                "无法创建媒体目录 {}，请检查挂载和目录的读写权限。",
+                directory.display()
+            );
+            storage_error(error)
+        })?;
         // Older dev launches used ./media with this same SQLite database.
         // Never fall back across deployments or custom storage directories.
         let legacy_directory = (cfg!(debug_assertions)

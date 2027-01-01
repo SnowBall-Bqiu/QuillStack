@@ -12,6 +12,57 @@ fn sqlite(dir: &tempfile::TempDir) -> String {
     )
 }
 
+#[tokio::test]
+async fn sqlite_auto_creates_directories_and_reopens_without_replacing_data() {
+    let dir = tempfile::tempdir().unwrap();
+    for (name, options) in [
+        ("default", ""),
+        ("encoded", "?cache=private"),
+        ("create", "?mode=rwc"),
+    ] {
+        let path = dir.path().join(name).join("中文 站点").join("cms.db");
+        let url = format!(
+            "sqlite:{}{options}",
+            crate::public::segment(path.to_str().unwrap())
+        );
+        let pool = open(&url).await.unwrap();
+        assert!(path.is_file());
+        let revision =
+            sqlx::query_scalar::<_, String>("SELECT revision FROM cms_revision WHERE singleton=1")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        pool.close().await;
+        let reopened = open(&url).await.unwrap();
+        let value =
+            sqlx::query_scalar::<_, String>("SELECT revision FROM cms_revision WHERE singleton=1")
+                .fetch_one(&reopened)
+                .await
+                .unwrap();
+        assert_eq!(revision, value);
+        reopened.close().await;
+    }
+}
+
+#[tokio::test]
+async fn sqlite_auto_create_respects_explicit_modes_and_non_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("missing");
+    let file = folder.join("cms.db");
+    let url = format!("sqlite:{}", crate::public::segment(file.to_str().unwrap()));
+    for options in ["?mode=ro", "?mode=rw", "?immutable=1", "?mode=bad"] {
+        assert!(open(&format!("{url}{options}")).await.is_err());
+        assert!(!folder.exists());
+    }
+    let memory = open(&format!("{url}?mode=memory")).await.unwrap();
+    memory.close().await;
+    assert!(!folder.exists());
+    std::fs::create_dir_all(&file).unwrap();
+    let err = open(&url).await.unwrap_err();
+    assert!(err.to_string().contains("目录"));
+    assert!(file.is_dir());
+}
+
 fn fixture() -> Files {
     let doc = json!({
         "articles": [

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { stat as fileInfo } from 'node:fs/promises';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
 import { client, note, waitForHttp, withServer, work } from '../ci/core.mjs';
@@ -64,8 +65,15 @@ try {
   compose('config', '--quiet');
   compose('up', '--detach', '--no-build', '--pull', 'never', '--wait', '--wait-timeout', '120');
   await verify('Docker ' + ARCH);
+  assert.ok((await fileInfo(join(offline, 'data', 'cms.db'))).size > 0);
+  assert.ok((await fileInfo(join(offline, 'data', 'media'))).isDirectory());
+  compose('down');
+  compose('up', '--detach', '--no-build', '--pull', 'never', '--wait', '--wait-timeout', '120');
+  await waitForHttp(url + '/api/public/readyz');
+  assert.equal((await user('/api/public/archives'))[0].slug, 'release-check');
+  await note('Docker ' + ARCH + ' retained the article in ./data after down and up.');
 } finally {
-  compose('down', '--volumes', '--remove-orphans');
+  compose('down', '--remove-orphans');
 }
 
 // The Linux package must serve the reader, admin, API and cards on its own.

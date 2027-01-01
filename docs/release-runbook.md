@@ -29,27 +29,51 @@
 **先保留能恢复的旧版本。** 记录实际 Compose 项目名、镜像 ID、宿主机的挂载路径及命名卷、环境变量的来源、数据库版本和 API 用户权限。新构建会覆盖同名的本地镜像标签，应先给当前镜像加独立的版本标签或保存镜像归档。将配置和凭据存放在受控位置，避免将 `docker compose config` 的完整输出贴入报告。
 
 1. 阻止新写入，暂停自动发布、订阅和同步任务。等待媒体迁回与正在进行的导入结束。停止所有使用同一数据库的 API，包括其他机器和旧项目的副本。
-2. SQLite 默认卷挂载到 `/data`。停机后只读挂载并备份整个卷，包含数据库、存在的 WAL 等辅助文件和本地媒体。自定义媒体目录或其他卷需单独备份。使用[卷备份与恢复方法](https://docs.docker.com/engine/storage/volumes/#back-up-restore-or-migrate-data-volumes)或存储平台快照。在线复制需要使用 [SQLite 一致性备份接口](https://sqlite.org/backup.html)，并另外保证媒体在同一时点。
-3. MySQL 站点在停止写入后做可恢复备份。使用 [mysqldump](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html) 时核对表类型、权限与版本。对事务表可用 `--single-transaction --quick --hex-blob`，期间暂停结构变更。连接凭据使用受限配置文件。数据库备份之外还要保存本地媒体卷。
+2. SQLite 默认在 Compose 文件旁的 `./data/cms.db`。停机后备份整个 `./data/`，包括可能存在的 WAL 等辅助文件、`media/` 和配置。旧命名卷也应先保留一份完整备份。在线复制需使用 [SQLite 一致性备份接口](https://sqlite.org/backup.html)，并另外保证媒体在同一时点。
+3. MySQL 站点在停止写入后做可恢复备份。使用 [mysqldump](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html) 时核对表类型、权限与版本。对事务表可用 `--single-transaction --quick --hex-blob`，期间暂停结构变更。连接凭据使用受限配置文件。数据库备份之外还要保存本地媒体目录。
 4. S3 需要保留实际对象、版本号或同一时点的快照及可用的访问配置。数据库中有路径和摘要，二者不足以重建原件。按文件核对大小和 SHA-256，保留原属主和目录权限。
-5. 用独立项目名、空白恢复卷或数据库、隔离的缓存和外发网络恢复副本。先恢复原有数据库与媒体，再启动旧镜像，禁止发出真实邮件、插件请求或统计。检查站主登录、评论和修订后，才在另一份副本演练升级。数据库内也可能保存外发配置，单独清空宿主机环境变量不足以隔离。
+5. 用独立项目名、空白恢复目录或数据库、隔离的缓存和外发网络恢复副本。先恢复原有数据库与媒体，再启动旧镜像，禁止发出真实邮件、插件请求或统计。检查站主登录、评论和修订后，才在另一份副本演练升级。数据库内也可能保存外发配置，单独清空宿主机环境变量不足以隔离。
+
+## 从旧数据卷迁移到 data
+
+首次切换之前，在**旧 Compose 文件所在目录**执行。下面假定原服务叫 `cms`。如果是早期拆分部署，先停止 `web`，把下方的 `service=cms` 改为 `service=api`。请先确认原容器内的数据库和媒体都在 `/data`。自定义路径和外部数据库须另行备份。
+
+```sh
+(
+  set -eu
+  service=cms
+  old=$(docker compose --profile cms ps -aq "$service")
+  test -n "$old"
+  docker inspect --format '{{range .Mounts}}{{println .Destination .Name .Source}}{{end}}' "$old"
+  test ! -e ./data
+  docker compose --profile cms stop "$service"
+  mkdir -m 700 ./data
+  if [ "$(id -u)" = 0 ]; then
+    docker cp -a "$old:/data/." ./data/
+  else
+    docker cp "$old:/data/." ./data/
+  fi
+  ls -la ./data
+)
+```
+
+如果 `./data` 已存在，请先检查内容，避免覆盖或混合两个站点。复制完成后核对 SQLite 文件、可能存在的辅助文件和媒体数量。保留原卷与旧配置，确认备份可恢复后再替换 Compose 文件。新文件应与 `data/` 位于同一目录。旧容器已删除时，可从停机备份恢复该目录。不要在空站重新初始化，也不要执行 `docker compose down -v`。
 
 ## CMS 切换与回退
 
-以下命令用于源码版 Compose 项目。将 `existing-blog` 换成原有项目名，并沿用原来的环境文件。若是从拆分部署升级，先在旧配置目录执行 `docker compose -p existing-blog --profile cms stop web api`，跳过下方的 `stop cms`。备份并验证后再用新配置启动。使用发布包时，按[发布指南](release-packages.md)加载镜像，省略构建步骤。
+先停服并按上文备份。使用发行版时，在线执行 `docker compose pull cms`，离线执行 `docker load --input images.tar`，再启动配套的 Compose 文件。沿用相同版本号的更新也需要重新拉取或加载镜像。以下命令用于源码版。
 
 ```sh
-docker compose -p existing-blog --profile cms ps -a
-docker compose -p existing-blog --profile cms stop cms
-# 完成离线备份与副本恢复验证后再构建和启动
-docker compose -p existing-blog --profile cms build
-docker compose -p existing-blog --profile cms up --no-build -d --wait
-docker compose -p existing-blog --profile cms ps -a
+docker compose ps -a
+docker compose stop cms
+docker compose build cms
+docker compose up --no-build -d --wait
+docker compose ps -a
 ```
 
-- 更新时沿用原项目名、数据卷和数据库，设置 `CMS_SEED_CONTENT=false` 可防止连到新空库时自动导入示例。避免新旧 API 同时写入。不要删除持久卷，也不要用 `down -v` 排障。
-- 新的 `cms` 容器内置前端、后端、字体与模板，以 UID 10001 运行，需要数据卷写权限。正常停机时接收 SIGINT，宽限期 30 秒。纯静态服务保持独立。
-- 原来已有内容的站点若被误识别为空站，应停止写入并确认原来的项目、卷、挂载位置和数据库名称。残缺站点或更新的索引版本可能阻止启动。先核对日志和完整备份，不要清空表、手改版本号或在空站重新初始化。
+- 保持数据库、环境设置与 `./data/` 的位置不变，避免新旧服务同时写入。旧配置里额外的邮件、插件、Redis 等环境变量请按[部署指南](deployment.md#用-docker-启动)按需传入。
+- CMS 会以数据目录的非 root 属主运行。Docker 在 Linux 上首次创建的 root 目录默认使用 UID/GID 10001。启动脚本会按需调整挂载目录、默认媒体目录、SQLite 文件和辅助文件的权限，并处理从旧备份恢复的私有上传文件。若宿主机拒绝授权，请按[权限排查说明](deployment.md#sqlite-和媒体目录权限)检查挂载。
+- 已有站点若显示为空站，应停止写入并确认挂载来源、数据库名称和配置。不要清空表、手改版本号或重新初始化。
 - 需要回退时暂停流量和所有写入，另存升级后的数据库、媒体及日志。在新的恢复目标中恢复升级前匹配的数据库、文件、配置、模板和旧镜像，通过下方验收后切回。恢复到旧时点会遗漏后续写入，先核对并另行处理新增数据。避免旧 API 直接写入新版库。单篇修订合并限制见[升级和检查](deployment.md#升级和检查)。
 
 ## 切流前只读检查

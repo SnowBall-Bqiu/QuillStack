@@ -15,6 +15,7 @@ build/
 /public/sitemap.xml
 /public/search-index.json
 /media/
+/data/
 services/cms/target/
 services/cms/*.db*
 services/cms/data/

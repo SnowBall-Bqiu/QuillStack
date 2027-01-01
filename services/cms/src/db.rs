@@ -97,6 +97,60 @@ pub(crate) async fn can_initialize(conn: &mut AnyConnection) -> Result<bool> {
     }
 }
 
+// Use the driver's decoded path, including relative URLs and escaped filenames.
+// Explicit mode=rw is an opt-out from creating a missing database.
+async fn prepare_sqlite(options: &mut sqlx::any::AnyConnectOptions) -> Result<bool> {
+    let url = &mut options.database_url;
+    let mut mode = None;
+    for (key, value) in url.query_pairs() {
+        match key.as_ref() {
+            "mode" => {
+                if mode.replace(value.into_owned()).is_some() {
+                    return Err(Error::bad("SQLite 地址中只能指定一次 mode"));
+                }
+            }
+            "immutable" if matches!(value.as_ref(), "1" | "true") => {
+                return Err(Error::bad(
+                    "CMS 需要可写的 SQLite 数据库，请移除 immutable 选项",
+                ));
+            }
+            _ => {}
+        }
+    }
+    if mode.as_deref() == Some("ro") {
+        return Err(Error::bad("CMS 需要可写的 SQLite 数据库，请检查 mode=ro"));
+    }
+    if mode.as_deref() == Some("memory")
+        || matches!(
+            url.as_str().split('?').next(),
+            Some("sqlite::memory:" | "sqlite://:memory:")
+        )
+    {
+        return Ok(true);
+    }
+    if mode.is_none() {
+        url.query_pairs_mut().append_pair("mode", "rwc");
+    }
+    let sqlite = sqlx::sqlite::SqliteConnectOptions::try_from(&*options)?;
+    let file = sqlite.get_filename();
+    if file.as_os_str().is_empty() || file.is_dir() {
+        return Err(Error::bad(
+            "SQLite 地址须指向数据库文件，不能是空路径或目录",
+        ));
+    }
+    if mode.as_deref() != Some("rw")
+        && let Some(parent) = file.parent().filter(|p| !p.as_os_str().is_empty())
+    {
+        tokio::fs::create_dir_all(parent).await.map_err(|error| {
+            Error::bad(format!(
+                "无法创建 SQLite 数据目录 {}，请检查路径和写入权限。{error}",
+                parent.display()
+            ))
+        })?;
+    }
+    Ok(false)
+}
+
 // SQLx Any maps MySQL LONGTEXT and LONGBLOB to bytes. Keep source and index
 // payloads binary on both engines. Fixed ASCII keys avoid collation differences.
 pub async fn open(url: &str) -> Result<AnyPool> {
@@ -105,8 +159,10 @@ pub async fn open(url: &str) -> Result<AnyPool> {
     if !sqlite && !url.starts_with("mysql://") {
         return Err(Error::bad("DATABASE_URL 只支持 SQLite 或 MySQL"));
     }
+    let mut options = url.parse()?;
+    let memory = sqlite && prepare_sqlite(&mut options).await?;
     let pool = AnyPoolOptions::new()
-        .max_connections(if url.contains(":memory:") { 1 } else { 8 })
+        .max_connections(if memory { 1 } else { 8 })
         .acquire_timeout(Duration::from_secs(8))
         .after_connect(move |conn, _| {
             Box::pin(async move {
@@ -121,7 +177,7 @@ pub async fn open(url: &str) -> Result<AnyPool> {
                 Ok(())
             })
         })
-        .connect(url)
+        .connect_with(options)
         .await?;
     let blob = if sqlite { "BLOB" } else { "LONGBLOB" };
     let suffix = if sqlite {

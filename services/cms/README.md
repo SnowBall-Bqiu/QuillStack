@@ -23,7 +23,7 @@
 
 Redis 连接失败时后台退避重连。每次写入和站点版本在同一数据库事务提交。实例读取时按库内版本选缓存键，恢复连接后不会继续使用旧版本。单项超过 2 MiB 时直接读取，缓存保留 180 秒。Redis 服务端的容量和淘汰策略由部署方设置。多机部署建议使用 MySQL，SQLite 文件放在本机持久目录。
 
-在仓库根目录执行 `docker compose --profile cms up -d --build`。CMS 镜像内置前端、静态工程模板和中文字体。容器内默认使用 `/data/cms.db`，运行用户 UID 10001 需要该目录写权限。需要 HTTPS 时，将整个站点转发至同一服务，参见[反向代理示例](../../deploy/cms.conf)。
+在仓库根目录执行 `docker compose up -d --build`。CMS 镜像内置前端、静态工程模板和中文字体。唯一挂载为 `./data:/data`，默认数据库位于 `./data/cms.db`，本地媒体位于 `./data/media/`。启动时根据目录属主切换到普通用户。旧站请先[迁移数据](../../docs/release-runbook.md#从旧数据卷迁移到-data)。需要 HTTPS 时，将整个站点转发至同一服务，参见[反向代理示例](../../deploy/cms.conf)。
 
 公开页面直接返回含 `og:image` 与 `twitter:image` 的 HTML。设置 `seo.ogImageCacheLimit` 可控制单实例在内存中保留的分享图数量，默认 10，旧站沿用原生成上限。0 表示按需生成且不留存。所有公开文章均可生成，访问时先核对可见性。此缓存与 Redis 文件缓存分开管理。
 

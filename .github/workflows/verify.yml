@@ -149,8 +149,7 @@ jobs:
     timeout-minutes: 55
     env:
       COMPOSE_PROJECT_NAME: qs-ci-${{ github.run_id }}-${{ github.run_attempt }}
-      COMPOSE_PROFILES: static,cms
-      STATIC_PORT: '127.0.0.1:9002'
+      CMS_SEED_CONTENT: 'true'
       CMS_PORT: '127.0.0.1:9100'
       CMS_SITE_URL: http://127.0.0.1:9100
     steps:
@@ -162,12 +161,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - name: Start both editions on disposable volumes
+      - name: Start the standalone static site and the CMS with a local data directory
         run: |
           token=$(openssl rand -hex 32)
           echo "::add-mask::$token"
           echo "CMS_ADMIN_TOKEN=$token" >> "$GITHUB_ENV"
           export CMS_ADMIN_TOKEN="$token"
+          node --input-type=module -e "import { prepareData } from './scripts/setup-cms.mjs'; await prepareData(process.cwd(), true)"
+          docker build --target static --iidfile "$RUNNER_TEMP/static-id" .
+          docker run -d --name "$COMPOSE_PROJECT_NAME-static" -p 127.0.0.1:9002:80 "$(cat "$RUNNER_TEMP/static-id")"
           docker compose config --quiet
           docker compose up --build --wait --wait-timeout 180
       - run: npm run verify:deployment -- --target static --url http://127.0.0.1:9002
@@ -183,7 +185,9 @@ jobs:
       - if: failure()
         run: docker compose ps -a
       - if: always()
-        run: docker compose down --volumes --remove-orphans
+        run: |
+          docker compose down --remove-orphans
+          docker rm -f "$COMPOSE_PROJECT_NAME-static" || true
 
   reader:
     name: Reader, incremental, ISR and Cloud consent

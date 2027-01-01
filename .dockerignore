@@ -18,6 +18,7 @@
 !services/cms/src/**
 !deploy/
 !deploy/*.conf
+!deploy/cms-entrypoint.sh
 !scripts/
 !scripts/**
 !content/
@@ -31,6 +32,7 @@ public/sitemap.xml
 public/search-index.json
 services/cms/target/
 services/cms/data/
+data/
 **/.env*
 _qs/
 **/node_modules/

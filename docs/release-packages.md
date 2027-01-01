@@ -19,9 +19,15 @@
 
 ### v2027.01.01 已有用户
 
-本次更新保留原 Git 标签。新版 Linux 程序和 Docker 包中的 CMS 镜像使用[提交 `1ea5691`](https://github.com/SnowBall-Bqiu/QuillStack/tree/1ea5691d9b43fc48e8906613efc9bcec753ef4de) 构建，详见[双架构安装测试](https://github.com/SnowBall-Bqiu/QuillStack/actions/runs/53117022813)。如果之前下载过这个版本，请重新下载对应架构的包、[Compose 文件](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-compose.yaml)和 [SHA256SUMS](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/SHA256SUMS)。独立静态站压缩包和白球插件无需重新下载。
+此次更新保留原 Git 标签。新版部署包的构建提交见包内 `VERSION` 和[发布说明](https://github.com/SnowBall-Bqiu/QuillStack/releases/tag/v2027.01.01)。请使用配套的 [Compose 文件](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-compose.yaml)和 [SHA256SUMS](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/SHA256SUMS)。独立静态站压缩包和白球插件无需重新下载。
+
+**旧版数据卷不会自动迁移。** 在替换配置前，先停服并[复制原 `/data` 内容](https://github.com/SnowBall-Bqiu/QuillStack/blob/main/docs/release-runbook.md#从旧数据卷迁移到-data)。在线部署需要执行 `docker compose pull cms`，离线部署请重新加载新版 `images.tar`。确认新容器能读取旧文章和媒体后再恢复写入。
 
 ## 使用 Docker
+
+Compose 只启动 CMS，唯一的挂载为 `./data:/data`。数据库在 `./data/cms.db`，本地图片和附件在 `./data/media/`。路径以 Compose 文件所在目录为准。停止或重建容器后保留整个目录。外部 MySQL 和 S3 数据仍在相应服务中。
+
+首次启动自动建库和创建媒体目录。镜像会按需修复默认目录和数据库文件的权限，再以目录的非 root 属主运行 CMS。目录属于 root 时使用 UID/GID 10001。若仍出现权限错误，请检查宿主机挂载和访问控制，参见[SQLite 和媒体目录权限](https://github.com/SnowBall-Bqiu/QuillStack/blob/main/docs/deployment.md#sqlite-和媒体目录权限)。保留原库和日志文件。
 
 以 `v2027.01.01` 为例，以下标签均支持 Linux amd64 和 arm64，由 Docker 自动选择架构。
 
@@ -52,7 +58,7 @@ unset CMS_ADMIN_TOKEN
 docker compose up -d --no-deps --pull never --force-recreate cms
 ```
 
-如选择单独的 Compose 文件，把它放在新目录并命名为 `compose.yaml`，省略 `docker load` 和 `--pull never`。其镜像标签按版本固定。默认项目名为 `quillstack-release`，升级现有站点前请确认原项目名和所有卷的实际名称，避免连接空卷。
+如选择单独的 Compose 文件，把它放在新目录并命名为 `compose.yaml`，省略 `docker load` 和 `--pull never`。其镜像标签按版本固定。默认项目名为 `quillstack-release`。启用插件恢复模式、外部缓存、邮件网关等可选环境变量时，按需加入 `services.cms.environment`。
 
 ## 使用 Linux 原生包
 
@@ -69,4 +75,4 @@ docker compose up -d --no-deps --pull never --force-recreate cms
 
 在后台保存正式 HTTPS 地址，或用 `CMS_SITE_URL` 覆盖运行时地址。反向代理应将整个域名转发至本机的 `9100` 服务，包内 `nginx.conf` 提供示例。复制浏览器地址即可分享公开文章，请保证社交平台能直接访问原页面及 `/share/images/`。`seo.ogImageCacheLimit` 只控制缓存张数，填 0 仍按需生成。
 
-升级前备份数据库、媒体和部署配置，在隔离副本上演练恢复。从拆分部署升级时，用旧配置停止 `web` 与 `api`，保留原项目名、数据库及 `cms-data` 数据卷，再启动新配置中的 `cms`。保留原数据卷，不要执行 `docker compose down -v`。公开 ZIP 只用于迁移公开内容。详见[部署指南](https://github.com/SnowBall-Bqiu/QuillStack/blob/main/docs/deployment.md)和[恢复手册](https://github.com/SnowBall-Bqiu/QuillStack/blob/main/docs/release-runbook.md)。
+升级前停止写入，备份整个数据目录和部署配置，在隔离副本上演练恢复。从拆分部署升级时，用旧配置停止 `web` 与 `api`，先迁移数据，再启动新配置中的 `cms`。公开 ZIP 只用于迁移公开内容。详见[部署指南](https://github.com/SnowBall-Bqiu/QuillStack/blob/main/docs/deployment.md)和[恢复手册](https://github.com/SnowBall-Bqiu/QuillStack/blob/main/docs/release-runbook.md)。

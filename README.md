@@ -15,9 +15,9 @@ Run `npm run build` to generate a standalone static site. For local CMS developm
 
 The [v2027.01.01 Compose file](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-compose.yaml) pins the CMS to `ghcr.io/snowball-bqiu/quillstack:v2027.01.01`. To follow the latest stable release, use `ghcr.io/snowball-bqiu/quillstack:latest`. Docker selects Linux amd64 or arm64 automatically. For a static site, download the [standalone HTML archive](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-static.tar.gz) and serve its `html/` directory.
 
-For the refreshed v2027.01.01 Linux and Docker downloads, use the [matching source](https://github.com/SnowBall-Bqiu/QuillStack/tree/1ea5691d9b43fc48e8906613efc9bcec753ef4de) and [SHA256SUMS](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/SHA256SUMS). The original Git tag is unchanged.
+For a source install, run `npm run setup:cms`, then `docker compose up -d --build`. Compose starts only the CMS. On first start it creates the SQLite database at `./data/cms.db` and local uploads in `./data/media/` next to the Compose file. **Upgrading from a named volume?** Stop the old service and [copy its data](docs/release-runbook.md#从旧数据卷迁移到-data) before starting the new container.
 
-For a local CMS installation, run `npm run setup:cms` to select SQLite or MySQL, then `docker compose --profile cms up -d --build`. For the static site, run `docker compose --profile static up -d --build`.
+The original v2027.01.01 Git tag is unchanged. See the [release notes](https://github.com/SnowBall-Bqiu/QuillStack/releases/tag/v2027.01.01) for the matching build commit and check your downloads with [SHA256SUMS](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/SHA256SUMS).
 
 [Docker Compose](docker-compose.yml) · [Deployment](docs/deployment.md) · [Migration](docs/migration.md) · [Community and verification](docs/community.md) · [Rust service](services/cms/README.md) · [Plugin SDK and examples](docs/plugins.md) (guides in Chinese)
 

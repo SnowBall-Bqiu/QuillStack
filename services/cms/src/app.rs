@@ -37,6 +37,15 @@ impl std::error::Error for Error {}
 impl From<sqlx::Error> for Error {
     fn from(e: sqlx::Error) -> Self {
         eprintln!("数据库操作失败：{e}");
+        if let Some(db) = e.as_database_error()
+            && db.try_downcast_ref::<sqlx::sqlite::SqliteError>().is_some()
+            && let Some(code) = db.code().and_then(|value| value.parse::<u32>().ok())
+            && matches!(code & 0xff, 8 | 14)
+        {
+            eprintln!(
+                "请检查 SQLite 文件路径、挂载和权限。数据库文件及所在目录都需要可写，目录中还要能创建日志文件。Docker 默认使用 ./data/cms.db。"
+            );
+        }
         Self(StatusCode::INTERNAL_SERVER_ERROR, "数据库操作失败".into())
     }
 }

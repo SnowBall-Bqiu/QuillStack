@@ -33,8 +33,9 @@ RUN dpkg-deb -x /tmp/font.deb /
 
 # The Rust server owns every public route and the matching frontend assets.
 FROM debian:bookworm-slim AS cms
-RUN mkdir -p /data/media && chown -R 10001:10001 /data
-COPY --from=build-api /quillstack-cms /usr/local/bin/quillstack-cms
+RUN mkdir -p /data && chown 10001:10001 /data
+COPY --from=build-api /quillstack-cms /opt/quillstack/bin/quillstack-cms
+COPY --chmod=755 deploy/cms-entrypoint.sh /usr/local/bin/quillstack-cms
 COPY --from=build-cms /project/dist/cms/ /opt/quillstack/web/
 COPY --from=build-template /project/_qs/template.zip /opt/quillstack/template.zip
 COPY --from=chinese-font /usr/share/fonts/truetype/wqy/wqy-microhei.ttc /opt/quillstack/fonts/wqy-microhei.ttc
@@ -42,11 +43,12 @@ COPY --from=chinese-font /usr/share/doc/fonts-wqy-microhei/copyright /opt/quills
 ENV DATABASE_URL=sqlite:///data/cms.db?mode=rwc CMS_MEDIA_DIR=/data/media \
     CMS_BIND=0.0.0.0:9100 CMS_WEB_DIR=/opt/quillstack/web \
     CMS_TEMPLATE_FILE=/opt/quillstack/template.zip CMS_SEED_CONTENT=false
-WORKDIR /data
-USER 10001:10001
+WORKDIR /opt/quillstack
 EXPOSE 9100
 STOPSIGNAL SIGINT
-ENTRYPOINT ["quillstack-cms"]
+HEALTHCHECK --interval=5s --timeout=3s --start-period=30s --retries=10 \
+  CMD ["/bin/bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/9100; printf 'GET /healthz HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; grep -Eq '^HTTP/[0-9.]+ 200 ' <&3"]
+ENTRYPOINT ["/usr/local/bin/quillstack-cms"]
 
 FROM deps AS build-static
 ENV QS_OFFLINE_OG=1

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, stat as fileInfo, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import { unzipSync } from 'fflate';
+import sharp from 'sharp';
 import { parse } from 'yaml';
 import { client, note, waitForHttp } from './core.mjs';
 
@@ -12,6 +13,15 @@ const token = process.env.CMS_ADMIN_TOKEN;
 assert.ok(token);
 assert.equal(process.env.CMS_SITE_URL, cms);
 assert.match(process.env.COMPOSE_PROJECT_NAME, /^qs-ci-\d+-\d+$/);
+const cmsID = execFileSync('docker', ['compose', 'ps', '-q', 'cms'], { encoding: 'utf8' }).trim();
+const [container] = JSON.parse(execFileSync('docker', ['inspect', cmsID]));
+assert.deepEqual(container.Mounts.map(({ Type, Source, Destination }) => [Type, Source, Destination]),
+  [['bind', resolve('data'), '/data']]);
+assert.ok((await fileInfo('data/cms.db')).size > 0);
+assert.ok((await fileInfo('data/media')).isDirectory());
+const processInfo = execFileSync('docker', ['exec', cmsID, 'cat', '/proc/1/status'], { encoding: 'utf8' });
+assert.match(processInfo, /^Uid:\s+[1-9]\d*\s+/m);
+assert.match(processInfo, /^CapEff:\s+0+$/m);
 const admin = client(cms, token);
 const readers = [client(stat), client(cms)];
 const [settings, archives] = await Promise.all([
@@ -53,6 +63,11 @@ await admin(path, {
   body: { id: key, slug: key, draft: true, title: 'Temporary draft', content: 'ci-private-marker' },
 });
 const old = await admin(path + '/' + key);
+// Simulate a backup restored without owner write bits. Only touch the CI fixture
+// after SQLite has closed its journal and the service has completely stopped.
+execFileSync('docker', ['compose', 'stop', 'cms'], { stdio: 'inherit' });
+await chmod('data/cms.db', 0o400);
+await chmod('data/media', 0o500);
 execFileSync(
   'docker',
   [
@@ -72,6 +87,15 @@ await waitForHttp(cms + '/api/public/readyz');
 const draft = await admin(path + '/' + key);
 assert.equal(draft.content, old.content);
 assert.ok(draft.draft);
+assert.ok((await fileInfo('data/cms.db')).mode & 0o200);
+assert.ok((await fileInfo('data/media')).mode & 0o200);
+const png = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#0b8' } })
+  .png()
+  .toBuffer();
+const upload = await admin('/api/admin/uploads?name=ci.png', { body: png });
+await readers[1](upload.url, { status: 404 });
+const preview = '/api/admin/media?path=' + encodeURIComponent(upload.url);
+assert.deepEqual(await admin(preview, { binary: true }), png);
 await readers[1]('/posts/' + key, { status: 404 });
 
 const project = unzipSync(await admin('/api/admin/export?project=true', { binary: true }));
@@ -101,5 +125,5 @@ for (const [name, bytes] of Object.entries(project)) {
   await writeFile(target, bytes, { flag: 'wx' });
 }
 await note(
-  'Recreated the CMS with the original volume. All public posts match and the private draft stayed out of the export.',
+  'Recreated the CMS with a read-only SQLite file and media directory in ./data. Uploads work, public posts match and the draft stayed private.',
 );

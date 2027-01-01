@@ -1,2 +1,3 @@
 .github/release/*.sh text eol=lf
 .github/ci/*.sh text eol=lf
+deploy/*.sh text eol=lf

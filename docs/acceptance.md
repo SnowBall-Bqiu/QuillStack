@@ -36,7 +36,7 @@ cargo clippy --locked --manifest-path services/cms/Cargo.toml --all-targets -- -
 cargo test --locked --manifest-path services/cms/Cargo.toml
 cargo test --locked --manifest-path services/cms/Cargo.toml tests::static_zod_checks_exported_legacy_configs -- --ignored --exact
 npm run test:inventory
-docker compose --profile static --profile cms build
+docker compose build cms
 ```
 
 首次验收时，前端及构建脚本测试 47 项通过。Rust 默认测试 16 项通过，另以专用环境运行静态 Zod 兼容性 1 项和 MySQL 6 项，合计 23 项。Rust 严格 Clippy 检查通过，Windows 本地增量缓存无法创建硬链接时改用复制。

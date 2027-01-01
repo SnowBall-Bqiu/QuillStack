@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, readdir, writeFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
 
@@ -25,25 +26,57 @@ export function deployment({site, mysql, seed, port}) {
     'CMS_ADMIN_TOKEN='+randomBytes(32).toString('hex'),
     'CMS_SEED_CONTENT='+Boolean(seed),
     "DATABASE_URL='"+(mysql??'sqlite:///data/cms.db?mode=rwc')+"'",
-    'CMS_CACHE_ENABLED=false',
-    'REDIS_URL=',
     '',
   ].join('\n');
 }
+// Compose mounts only ./data. Copy optional seed files once into an empty
+// directory so neither the site sources nor public/ need a runtime mount.
+export async function prepareData(root, seed) {
+  const data = join(root, 'data');
+  await mkdir(data, { recursive: true, mode: 0o700 });
+  if (!(await lstat(data)).isDirectory()) throw new Error('请使用真实的 data 目录。');
+  if (!seed) return;
+  if ((await readdir(data)).length) throw new Error('data 目录已有文件，已取消首次导入。请保留已有数据并选择不导入。');
+  for (const folder of ['content', 'public']) {
+    const from = join(root, folder);
+    const info = await lstat(from).catch((error) => {
+      if (folder === 'public' && error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (!info) continue;
+    if (!info.isDirectory()) throw new Error(folder + ' 必须是实际目录。');
+    await cp(from, join(data, folder), {
+      recursive: true, force: false, errorOnExist: true,
+      filter: async (file) => {
+        if (basename(file).startsWith('.') || file === join(root, 'public', 'og') ||
+            file === join(root, 'public', '_qs-images')) return false;
+        const entry = await lstat(file);
+        return entry.isFile() || entry.isDirectory();
+      },
+    });
+  }
+}
+
 async function setup() {
   const cli=createInterface({input:process.stdin,output:process.stdout});
   try {
+    const envExists = await lstat('.env').catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+      return null;
+    });
+    if (envExists) throw new Error('已存在 .env，原配置未改动。');
     const engine=(await cli.question('数据库  1 · SQLite（默认）  2 · 已有 MySQL 空库  ')).trim()||'1';
     if(!['1','2'].includes(engine))throw new Error('数据库选项应为 1 或 2。');
     const port=(await cli.question('本机监听端口 [9100]  ')).trim()||'9100';
     const defaultUrl='http://localhost:'+port;
     const site=(await cli.question('读者站点根地址 ['+defaultUrl+']  ')).trim()||defaultUrl;
-    const source=(await cli.question('首装内容  1 · 导入仓库内容（默认）  2 · 在后台创建或导入  ')).trim()||'1';
+    const source=(await cli.question('首装内容  1 · 复制仓库内容到空的 ./data 并导入  2 · 使用已有数据或在后台创建（默认）  ')).trim()||'2';
     if(!['1','2'].includes(source))throw new Error('内容选项应为 1 或 2。');
     const file=deployment({site,port,mysql:engine==='2'?process.env.DATABASE_URL||'':undefined,seed:source==='1'});
+    await prepareData(process.cwd(), source === '1');
     await writeFile('.env',file,{mode:0o600,flag:'wx'});
     console.log('已创建本地 .env，端口仅绑定回环地址。');
-    console.log('运行 docker compose --profile cms up -d --build 后打开 '+new URL(site).origin+'/admin/ 。');
+    console.log('运行 docker compose up -d --build 后打开 '+new URL(site).origin+'/admin/ 。');
     console.log('从 .env 取出 CMS_ADMIN_TOKEN 创建站主。安装后如不使用运维令牌，请移除该值并重新创建 CMS 容器。');
   } finally {cli.close();}
 }

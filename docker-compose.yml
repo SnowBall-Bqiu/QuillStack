@@ -1,95 +1,23 @@
-# QuillStack 源码部署，在仓库根目录执行所需的命令
-# 纯静态站   docker compose --profile static up -d --build    → http://localhost:9002
-# CMS 首装   npm run setup:cms                               → 选择数据库，生成含安装令牌的 .env
-# 启动 CMS   docker compose --profile cms up -d --build       → http://localhost:9100/admin/
-# 只允许本机访问时，在 .env 中设置 STATIC_PORT=127.0.0.1:9002 或 CMS_PORT=127.0.0.1:9100。
+# QuillStack CMS 源码部署
+# 首次配置运行 npm run setup:cms，再运行 docker compose up -d --build
+# 管理后台 http://localhost:9100/admin/
 
 services:
-  # 纯静态站由 Nginx 直接提供打包好的网页，无需数据库或 API。
-  static:
-    image: quillstack-static:local
-    # container_name: quillstack-static   # 可选，部署多套时请保留自动命名
-    # restart: unless-stopped             # 需要随 Docker 自动启动时取消注释
-    profiles: [static]
-    build:
-      context: .
-      target: static                      # 修改 content 或 public 后请重新构建镜像
-    ports:
-      - "${STATIC_PORT:-9002}:80"         # 左侧为宿主机端口，右侧为容器内的 Nginx 端口
-
-  # 完整 CMS。一个容器同时提供读者前台、管理后台、API 和分享图片。
   cms:
-    image: quillstack-cms:local
-    # container_name: quillstack-cms
-    profiles: [cms]
     build:
       context: .
-      target: cms                         # 一起构建网页、Rust 服务和静态工程导出模板
+      target: cms
     ports:
-      - "${CMS_PORT:-9100}:9100"          # 左侧为宿主机端口，前后台共用同一地址
-
+      - "${CMS_PORT:-9100}:9100"          # 左侧为主机端口
     volumes:
-      - cms-data:/data                    # 沿用原有数据卷，保存 SQLite 数据库和上传文件
-      - ./content:/site/content:ro        # 只读挂载首次导入的文章、页面和站点配置
-      - ./public:/site/public:ro          # 首次导入时读取文章引用的本地图片
-
-    # 在同目录的 .env 中设置变量。令牌和密码请勿写入本文件或提交到 Git。
-    # 创建站主后，如无需运维令牌，清空 CMS_ADMIN_TOKEN 并执行下方命令。
-    # docker compose --profile cms up -d --force-recreate cms
+      - ./data:/data                     # 数据库 ./data/cms.db，上传文件 ./data/media/
     environment:
-      # 1. 首次安装与访问地址
-      CMS_ADMIN_TOKEN: "${CMS_ADMIN_TOKEN:-}"                        # 用于创建站主，也可直接调用管理接口
-      CMS_SITE_URL: "${CMS_SITE_URL:-}"                              # 留空使用后台保存的公开根地址，分享预览需填真实域名
-      CMS_ALLOWED_ORIGINS: "${CMS_ALLOWED_ORIGINS:-}"                # 可选，允许独立静态站调用匿名互动接口，多个来源用逗号分隔
-      CMS_SEED_CONTENT: "${CMS_SEED_CONTENT:-true}"                  # 设为 false 可在后台新建或导入站点
-      CMS_CONTENT_DIR: /site/content                                 # 仅在空库首次导入时读取
-
-      # 2. 数据库与媒体。默认使用 SQLite，切换到 MySQL 时请先创建空库。
-      #    MySQL 的 .env 示例    DATABASE_URL=mysql://USER:PASSWORD@HOST:3306/DB
-      DATABASE_URL: "${DATABASE_URL:-sqlite:///data/cms.db?mode=rwc}"
-      CMS_MEDIA_DIR: "${CMS_MEDIA_DIR:-/data/media}"                 # 如改到 /data 以外，请另挂可写持久卷
-
-      # 3. 缓存（可选）。在后台保存设置后，以后台的开关为准。
-      CMS_CACHE_ENABLED: "${CMS_CACHE_ENABLED:-false}"               # 初始关闭缓存
-      CMS_CACHE_MB: "${CMS_CACHE_MB:-32}"                            # 每个 CMS 实例的内存缓存上限，单位 MiB
-      REDIS_URL: "${REDIS_URL:-}"                                    # 启用缓存后，Redis 留空或不可用时使用内存
-
-      # 4. 插件（可选）
-      CMS_PLUGIN_SITE_ID: "${CMS_PLUGIN_SITE_ID:-default}"           # 传给插件的站点标识
-      CMS_PLUGIN_SAFE_MODE: "${CMS_PLUGIN_SAFE_MODE:-0}"             # 设为 1 并重建 CMS 容器可暂时停用插件
-      CMS_PLUGIN_GET_URLS: "${CMS_PLUGIN_GET_URLS:-}"                # 允许插件 GET 的完整 HTTPS 地址，逗号分隔
-
-      # 5. HTTP 邮件网关（可选）。使用后台配置的 SMTP 时，这三项可留空。
-      CMS_MAIL_ENDPOINT: "${CMS_MAIL_ENDPOINT:-}"                    # 发信接口地址
-      CMS_MAIL_TOKEN: "${CMS_MAIL_TOKEN:-}"                          # 网关令牌
-      CMS_MAIL_FROM: "${CMS_MAIL_FROM:-}"                            # 发件人地址
-
-    # 限制容器权限，并在停止时给后端留出处理当前请求的时间。
-    security_opt:
-      - "no-new-privileges:true"          # 禁止进程通过执行新程序提升权限
-    cap_drop:
-      - ALL                               # 移除额外的 Linux 权限
-    pids_limit: 192                       # 限制容器内的进程和线程总数
-    stop_signal: SIGINT                   # 通知 Rust 服务开始正常关闭
-    stop_grace_period: 30s                # 最多等待 30 秒再强制停止
-    restart: unless-stopped               # 自动重启，手动停止后保持停止
-
-    # 空站安装前 /api/public/readyz 会返回 503，因此用 /healthz 检查进程。
-    # 用镜像自带的 Bash 发起 HTTP 请求，收到 200 才算通过。
-    healthcheck:
-      test:
-        - CMD
-        - /bin/bash
-        - -ec
-        - >-
-          exec 3<>/dev/tcp/127.0.0.1/9100;
-          printf 'GET /healthz HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
-          grep -Eq '^HTTP/[0-9.]+ 200 ' <&3
-      interval: 5s                        # 每 5 秒检查一次
-      timeout: 3s                         # 单次检查最多等待 3 秒
-      retries: 10                         # 连续失败 10 次后标记为不健康
-      start_period: 30s                   # 启动宽限期内的失败不计入重试次数
-
-# 升级时请沿用原项目名并备份站点数据。docker compose down -v 会删除数据卷。
-volumes:
-  cms-data:                               # 保存数据库和本地媒体，重建容器后继续使用
+      CMS_ADMIN_TOKEN: "${CMS_ADMIN_TOKEN:-}"   # 首次创建站主的令牌，安装后可移除
+      CMS_SITE_URL: "${CMS_SITE_URL:-}"         # 公开站点地址，留空使用后台设置
+      DATABASE_URL: "${DATABASE_URL:-sqlite:///data/cms.db?mode=rwc}" # 默认 SQLite，可改用 MySQL
+      CMS_SEED_CONTENT: "${CMS_SEED_CONTENT:-false}" # 仅空库首次导入 ./data/content/
+    restart: unless-stopped
+    stop_grace_period: 30s
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, SETUID, SETGID] # 仅启动时修复数据权限，随后切换为普通用户

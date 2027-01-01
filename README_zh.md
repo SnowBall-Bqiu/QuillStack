@@ -14,9 +14,9 @@
 
 [v2027.01.01 的 Compose 文件](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-compose.yaml) 默认使用 `ghcr.io/snowball-bqiu/quillstack:v2027.01.01`。需要跟随最新稳定版时，可将 CMS 镜像改为 `ghcr.io/snowball-bqiu/quillstack:latest`。Docker 会自动选择 Linux amd64 或 arm64。纯静态站请下载[独立静态压缩包](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/quillstack-v2027.01.01-static.tar.gz)，直接部署其中的 `html/` 目录。
 
-v2027.01.01 的 Linux 和 Docker 包已更新，原 Git 标签保持不变。请使用[本次构建源码](https://github.com/SnowBall-Bqiu/QuillStack/tree/1ea5691d9b43fc48e8906613efc9bcec753ef4de)和[新版 SHA256SUMS](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/SHA256SUMS)。
+源码部署先运行 `npm run setup:cms`，再执行 `docker compose up -d --build`。Compose 只启动 CMS。首次启动自动创建 SQLite 数据库，保存在 Compose 文件旁的 `./data/cms.db`，本地上传文件保存在 `./data/media/`。**从命名卷升级时，请先停服并[复制原数据](docs/release-runbook.md#从旧数据卷迁移到-data)，再启动新容器。**
 
-首次在本机部署 CMS，可以运行 `npm run setup:cms` 选择 SQLite 或 MySQL，再执行 `docker compose --profile cms up -d --build`。纯静态部署可直接运行 `docker compose --profile static up -d --build`。
+v2027.01.01 保留原 Git 标签。新版部署包的构建提交见[发布说明](https://github.com/SnowBall-Bqiu/QuillStack/releases/tag/v2027.01.01)，下载后请使用[新版 SHA256SUMS](https://github.com/SnowBall-Bqiu/QuillStack/releases/download/v2027.01.01/SHA256SUMS) 校验。
 
 [双版本部署与写作](docs/deployment.md) · [选择性导入和导出](docs/migration.md) · [读者语言与离线阅读](docs/reader-languages.md) · [读者互动与验证](docs/community.md) · [Rust 服务配置](services/cms/README.md) · [插件开发规范](docs/plugins.md) · [验收记录](docs/acceptance.md)
 

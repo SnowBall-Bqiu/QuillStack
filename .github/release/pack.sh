@@ -22,7 +22,7 @@ ref="$IMAGE:$VERSION"
 docker build "${labels[@]}" --target cms -t "$ref" .
 [[ $(docker image inspect "$ref" --format '{{.Os}}/{{.Architecture}}') == "linux/$ARCH" ]]
 container=$(docker create "$ref")
-docker cp "$container:/usr/local/bin/quillstack-cms" "$native/bin/quillstack-cms"
+docker cp "$container:/opt/quillstack/bin/quillstack-cms" "$native/bin/quillstack-cms"
 docker cp "$container:/opt/quillstack/template.zip" "$native/template.zip"
 docker cp "$container:/opt/quillstack/web/." "$native/web"
 docker cp "$container:/opt/quillstack/fonts" "$native/fonts"

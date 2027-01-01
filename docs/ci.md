@@ -9,7 +9,7 @@
 | Node and builds | 在 Linux 和 Windows 使用锁文件安装依赖。检查源码、格式、双端类型和所有 Node 用例，有失败、跳过、取消或待办用例时阻止通过，再构建静态站、CMS 前端、模板及公开 JSON 和 ZIP。 |
 | Rust, SQLite, MySQL and migration | 运行 rustfmt、Clippy、默认测试和逐项独立测试。每项 MySQL 测试使用新的空库，按名称比对已注册和实际通过的 Rust 用例。真实 API 演练 SQLite → MySQL → SQLite、损坏包、过期快照、私有草稿、媒体、统计配置及重启。另对两个引擎执行独立的停机备份恢复和索引升级。 |
 | Rust / Windows | 在 Windows 构建并运行 Rust 常规和旧配置兼容用例。 |
-| Docker deployment | 在独立项目和数据卷中启动静态站与一体化 CMS。验证就绪状态、旧链接、公开页面、分享图和访问边界，重建 CMS 容器后核对草稿与持久数据。解压 CMS 导出的完整工程，重新安装依赖、检查类型并构建。 |
+| Docker deployment | 单独启动静态站，使用 Compose 启动一体化 CMS。核对唯一挂载为 `./data:/data`、进程以普通用户运行且数据库和媒体已落盘。验证就绪状态、旧链接、公开页面、分享图和访问边界，模拟只读数据库文件和媒体目录，重建 CMS 容器后核对草稿、上传和预览。解压 CMS 导出的完整工程，重新安装依赖、检查类型并构建。 |
 | Reader | 用 Chromium、Firefox、WebKit 检查读者页面、禁用脚本、浏览器后退、Umami Cloud 模拟授权与撤回。另检查增量复用和真实 Next.js ISR 更新与撤稿。 |
 | CMS functional E2E | Chromium、Firefox 和 WebKit 各用一个新数据库。站主首次安装、退出重登、开放注册、保存并发布草稿。移动端读者注册、点赞、提交评论。访客在审核前看不到评论，站主批准后可见，撤稿后文章地址返回 404。业务接口全部连接真实 Rust 服务。 |
 | Real Umami | 分别启动临时 PostgreSQL 和自托管 v2.20.2、v3.5.1。三个浏览器访问静态、CMS、ISR 以及 CMS 互动流程，逐项对照真实入库事件及页面路径，检查查询串与撤回行为。 |

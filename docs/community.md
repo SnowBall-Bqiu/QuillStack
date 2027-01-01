@@ -25,7 +25,7 @@
     $OutputEncoding = [Text.UTF8Encoding]::new($false)
     $first = Read-Host '站主新密码' -MaskInput
     $second = Read-Host '再次输入新密码' -MaskInput
-    @($first, $second) | docker compose --profile cms exec -T cms quillstack-cms reset-owner-password
+    @($first, $second) | docker compose exec -T cms quillstack-cms reset-owner-password
 }
 ```
 
@@ -38,7 +38,7 @@
   printf '\n'
   IFS= read -rs -p '再次输入新密码 ' second || exit 1
   printf '\n'
-  printf '%s\n%s\n' "$first" "$second" | docker compose --profile cms exec -T cms quillstack-cms reset-owner-password
+  printf '%s\n%s\n' "$first" "$second" | docker compose exec -T cms quillstack-cms reset-owner-password
 )
 ```
 
