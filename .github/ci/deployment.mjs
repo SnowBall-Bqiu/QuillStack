@@ -17,6 +17,7 @@ const cmsID = execFileSync('docker', ['compose', 'ps', '-q', 'cms'], { encoding:
 const [container] = JSON.parse(execFileSync('docker', ['inspect', cmsID]));
 assert.deepEqual(container.Mounts.map(({ Type, Source, Destination }) => [Type, Source, Destination]),
   [['bind', resolve('data'), '/data']]);
+assert.equal(container.Config.Healthcheck, undefined);
 assert.ok((await fileInfo('data/cms.db')).size > 0);
 assert.ok((await fileInfo('data/media')).isDirectory());
 const processInfo = execFileSync('docker', ['exec', cmsID, 'cat', '/proc/1/status'], { encoding: 'utf8' });
@@ -76,9 +77,7 @@ execFileSync(
     '--no-deps',
     '--no-build',
     '--force-recreate',
-    '--wait',
-    '--wait-timeout',
-    '120',
+    '--detach',
     'cms',
   ],
   { stdio: 'inherit' },

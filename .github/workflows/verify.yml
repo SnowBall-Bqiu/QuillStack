@@ -171,7 +171,8 @@ jobs:
           docker build --target static --iidfile "$RUNNER_TEMP/static-id" .
           docker run -d --name "$COMPOSE_PROJECT_NAME-static" -p 127.0.0.1:9002:80 "$(cat "$RUNNER_TEMP/static-id")"
           docker compose config --quiet
-          docker compose up --build --wait --wait-timeout 180
+          docker compose up --build -d
+          node --input-type=module -e "import { waitForHttp } from './.github/ci/core.mjs'; await waitForHttp(process.env.CMS_SITE_URL + '/api/public/readyz')"
       - run: npm run verify:deployment -- --target static --url http://127.0.0.1:9002
       - run: npm run verify:deployment -- --target cms --url "$CMS_SITE_URL" --site "$CMS_SITE_URL"
       - name: Check persisted data, reader aliases and the full exported project

@@ -75,7 +75,8 @@ test('源码 Compose 只启动 CMS，唯一持久化目录是 ./data', async () 
   }
   assert.ok(stage.includes('CMS_MEDIA_DIR=/data/media'));
   assert.ok(stage.includes('STOPSIGNAL SIGINT'));
-  assert.ok(stage.includes('HEALTHCHECK') && stage.includes('/healthz'));
+  assert.equal(cms.healthcheck, undefined);
+  assert.doesNotMatch(stage, /^HEALTHCHECK\b/m);
   assert.ok(stage.includes('ENTRYPOINT ["/usr/local/bin/quillstack-cms"]'));
   const bootstrap = await source('deploy/cms-entrypoint.sh');
   assert.match(bootstrap, /exec setpriv .*--clear-groups --no-new-privs/);
@@ -114,6 +115,7 @@ test('发布版 Compose 保留中文注释，使用版本镜像并从空站开�
   assert.doesNotMatch(text, /--profile|STATIC_PORT|:static-|纯静态站由 Nginx/);
   assert.deepEqual(services.cms.ports, ['${CMS_PORT:-127.0.0.1:9100}:9100']);
   assert.deepEqual(services.cms.volumes, ['./data:/data']);
+  assert.equal(services.cms.healthcheck, undefined);
   assert.equal(services.cms.environment.CMS_SEED_CONTENT, undefined);
   assert.equal(services.cms.environment.CMS_CONTENT_DIR, undefined);
 });

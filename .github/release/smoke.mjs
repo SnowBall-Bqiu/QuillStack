@@ -63,12 +63,12 @@ async function verify(name) {
 
 try {
   compose('config', '--quiet');
-  compose('up', '--detach', '--no-build', '--pull', 'never', '--wait', '--wait-timeout', '120');
+  compose('up', '--detach', '--no-build', '--pull', 'never');
   await verify('Docker ' + ARCH);
   assert.ok((await fileInfo(join(offline, 'data', 'cms.db'))).size > 0);
   assert.ok((await fileInfo(join(offline, 'data', 'media'))).isDirectory());
   compose('down');
-  compose('up', '--detach', '--no-build', '--pull', 'never', '--wait', '--wait-timeout', '120');
+  compose('up', '--detach', '--no-build', '--pull', 'never');
   await waitForHttp(url + '/api/public/readyz');
   assert.equal((await user('/api/public/archives'))[0].slug, 'release-check');
   await note('Docker ' + ARCH + ' retained the article in ./data after down and up.');

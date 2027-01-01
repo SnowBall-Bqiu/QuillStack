@@ -36,7 +36,7 @@ Compose 只启动 CMS，唯一的挂载为 `./data:/data`。数据库在 `./data
 | CMS 固定版本，Compose 和离线包默认使用 | `ghcr.io/snowball-bqiu/quillstack:v2027.01.01` |
 | CMS 最新稳定版 | `ghcr.io/snowball-bqiu/quillstack:latest` |
 
-在线部署如需跟随稳定版，可将 `services.cms.image` 改为上表的 `latest` 地址。升级时先备份，再执行 `docker compose pull cms` 和 `docker compose up -d --wait cms`。离线部署请保留包内固定标签。
+在线部署如需跟随稳定版，可将 `services.cms.image` 改为上表的 `latest` 地址。升级时先备份，再执行 `docker compose pull cms` 和 `docker compose up -d cms`。离线部署请保留包内固定标签。
 
 在新目录解压对应架构的 Docker 包，进入包含 `images.tar` 的目录。以下命令使用 Docker Compose v2。
 
@@ -48,7 +48,7 @@ CMS 首装使用随机令牌，以下命令仅在自己的终端中执行。不�
 
 ```sh
 export CMS_ADMIN_TOKEN="$(openssl rand -hex 32)"
-docker compose up -d --pull never --wait
+docker compose up -d --pull never
 ```
 
 在本地安全终端用 `printf '%s\n' "$CMS_ADMIN_TOKEN"` 读取令牌。打开 [站主后台](http://127.0.0.1:9100/admin/)，创建站主并选择新建站点或导入。之后可以撤掉安装令牌。

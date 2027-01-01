@@ -46,8 +46,6 @@ ENV DATABASE_URL=sqlite:///data/cms.db?mode=rwc CMS_MEDIA_DIR=/data/media \
 WORKDIR /opt/quillstack
 EXPOSE 9100
 STOPSIGNAL SIGINT
-HEALTHCHECK --interval=5s --timeout=3s --start-period=30s --retries=10 \
-  CMD ["/bin/bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/9100; printf 'GET /healthz HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; grep -Eq '^HTTP/[0-9.]+ 200 ' <&3"]
 ENTRYPOINT ["/usr/local/bin/quillstack-cms"]
 
 FROM deps AS build-static

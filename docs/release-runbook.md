@@ -67,7 +67,7 @@
 docker compose ps -a
 docker compose stop cms
 docker compose build cms
-docker compose up --no-build -d --wait
+docker compose up --no-build -d
 docker compose ps -a
 ```
 
